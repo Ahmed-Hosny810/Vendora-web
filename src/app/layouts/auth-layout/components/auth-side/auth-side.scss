@@ -61,6 +61,13 @@
   }
 }
 
+// Desktop: shrunk together with the form (--auth-zoom is set in the auth layout).
+.top,
+.copy,
+.foot {
+  zoom: var(--auth-zoom, 1);
+}
+
 .top {
   position: relative;
   display: flex;
