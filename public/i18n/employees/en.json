@@ -16,10 +16,10 @@
       "actions": "Actions"
     },
     "roles": {
-      "owner": "Owner",
-      "admin": "Admin",
-      "cashier": "Cashier",
-      "inventoryStaff": "Inventory staff"
+      "TenantOwner": "Owner",
+      "Admin": "Admin",
+      "Cashier": "Cashier",
+      "InventoryStaff": "Inventory staff"
     },
     "status": {
       "active": "Active",
@@ -59,12 +59,12 @@
     "email": "Email address",
     "emailHint": "We send the invitation and temporary sign-in details here.",
     "roles": {
-      "admin": "Admin",
-      "adminText": "Manages the business, products, stock and employees.",
-      "cashier": "Cashier",
-      "cashierText": "Opens shifts and sells at the POS.",
-      "inventoryStaff": "Inventory staff",
-      "inventoryStaffText": "Counts and adjusts stock. No selling."
+      "Admin": "Admin",
+      "AdminText": "Manages the business, products, stock and employees.",
+      "Cashier": "Cashier",
+      "CashierText": "Opens shifts and sells at the POS.",
+      "InventoryStaff": "Inventory staff",
+      "InventoryStaffText": "Counts and adjusts stock. No selling."
     },
     "passwordNote": "You don’t set their password. They get temporary sign-in details and choose their own password the first time they sign in.",
     "required": "Required",
@@ -115,10 +115,10 @@
     "role": "Role",
     "roleLabel": "What they can do",
     "roleHints": {
-      "admin": "Manages products, branches, employees and reports.",
-      "cashier": "Sells on the POS, opens and closes shifts, and looks up customers.",
-      "inventoryStaff": "Manages products and stock counts. Can’t sell or see reports.",
-      "owner": "Created the business. Has every permission."
+      "Admin": "Manages products, branches, employees and reports.",
+      "Cashier": "Sells on the POS, opens and closes shifts, and looks up customers.",
+      "InventoryStaff": "Manages products and stock counts. Can’t sell or see reports.",
+      "TenantOwner": "Created the business. Has every permission."
     },
     "roleYou": "You can't change your own role.",
     "roleOwner": "The owner's role can't change.",

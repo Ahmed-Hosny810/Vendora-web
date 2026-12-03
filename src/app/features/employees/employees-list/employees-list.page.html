@@ -79,7 +79,7 @@
                     <td class="actions">
                       @if (e.isYou) {
                         <span class="you">{{ t('you') }}</span>
-                      } @else if (e.role !== 'owner') {
+                      } @else if (e.role !== 'TenantOwner') {
                         <span class="acts">
                           @switch (e.status) {
                             @case ('invited') {

@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
-import { BusinessDetails, OnboardingPlan } from './onboarding.models';
+import { Plan } from '../../core/models';
+import { BusinessDetails } from './onboarding.models';
 
 /**
  * What the owner has entered so far, shared by every onboarding page
@@ -20,7 +21,7 @@ export class OnboardingDraft {
   });
 
   /** Step 2. The plan the owner chose (the whole plan, so Review can show it). */
-  readonly plan = signal<OnboardingPlan | null>(null);
+  readonly plan = signal<Plan | null>(null);
 
   /**
    * Plan id chosen on the website's pricing section, e.g. from ?plan=growth.

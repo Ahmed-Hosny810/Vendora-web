@@ -4,12 +4,10 @@ import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import { LucideCheck, LucideCircleCheck, LucideCircleExclamationPoint } from '@lucide/angular';
 
 import { AppShell } from '../../../layouts/app-layout/app-shell';
-import { FormSection } from '../../../shared/components/app';
+import { FormSection, PasswordInput, PasswordRules } from '../../../shared/components/app';
 import { VdButton } from '../../../shared/components/ui';
-import { checkPassword } from '../../auth/auth.models';
-import { PasswordInput } from '../../auth/components/password-input/password-input';
-import { PasswordRules } from '../../auth/components/password-rules/password-rules';
 import { PasswordForm, PasswordSaveResult } from '../settings.models';
+import { checkPassword } from '../../../shared/utils/password';
 
 const EMPTY: PasswordForm = { current: '', next: '', confirm: '' };
 

@@ -8,7 +8,7 @@ import {
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LucideArrowLeft, LucideLayers } from '@lucide/angular';
 
-import { BusinessType } from '../../onboarding.models';
+import { BusinessType } from '../../../../core/models';
 import { ShopScene } from '../shop-scene/shop-scene';
 
 /** How lit the shop looks. */

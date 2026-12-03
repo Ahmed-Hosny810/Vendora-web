@@ -3,15 +3,16 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import { LucideCircleExclamationPoint, LucideInfo, LucideX } from '@lucide/angular';
 
+import { Plan } from '../../../../core/models';
+import { PlanCard } from '../../../../shared/components/app';
 import { VdButton, VdDialogTitle, VdIconButton } from '../../../../shared/components/ui';
-import { PlanCard } from '../../../onboarding/components/plan-card/plan-card';
-import { BillingPlan, ChangePlanResult, overLimits, PlanUsage } from '../../billing.models';
+import { ChangePlanResult, overLimits, PlanUsage } from '../../billing.models';
 
 export interface ChangePlanData {
-  plans: BillingPlan[];
+  plans: Plan[];
   currentId: string;
   usage: PlanUsage;
-  change: (plan: BillingPlan) => Promise<ChangePlanResult>;
+  change: (plan: Plan) => Promise<ChangePlanResult>;
 }
 
 /**
@@ -39,7 +40,7 @@ export interface ChangePlanData {
 })
 export class ChangePlanDrawer {
   protected readonly data = inject<ChangePlanData>(DIALOG_DATA);
-  protected readonly ref = inject<DialogRef<BillingPlan>>(DialogRef);
+  protected readonly ref = inject<DialogRef<Plan>>(DialogRef);
 
   protected readonly selectedId = signal(this.data.currentId);
   protected readonly selected = computed(

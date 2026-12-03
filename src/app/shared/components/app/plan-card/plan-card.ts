@@ -2,7 +2,7 @@ import { booleanAttribute, ChangeDetectionStrategy, Component, input, output } f
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LucideGlobe } from '@lucide/angular';
 
-import { OnboardingPlan } from '../../onboarding.models';
+import { Plan } from '../../../../core/models';
 
 /**
  * One plan as a big radio card: name, monthly price, description and limits.
@@ -19,13 +19,13 @@ import { OnboardingPlan } from '../../onboarding.models';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlanCard {
-  readonly plan = input.required<OnboardingPlan>();
+  readonly plan = input.required<Plan>();
   readonly checked = input(false);
   /** Adds the "From the website" tag (the plan picked on the pricing section). */
   readonly fromWebsite = input(false, { transform: booleanAttribute });
   /** Radio group name, shared by all the cards. */
   readonly name = input('plan');
-  readonly pick = output<OnboardingPlan>();
+  readonly pick = output<Plan>();
 
   protected readonly limitKeys = ['branches', 'products', 'cashiers'] as const;
 }

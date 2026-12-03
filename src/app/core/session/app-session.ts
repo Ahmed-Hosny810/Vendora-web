@@ -1,5 +1,6 @@
 import { computed, Injectable, signal } from '@angular/core';
 
+import { isManagerRole } from '../models';
 import {
   AppNotification,
   BranchOption,
@@ -37,5 +38,5 @@ export class AppSession {
 
   readonly role = computed(() => this.user()?.role ?? null);
   /** Owners and admins manage the business; cashiers and inventory staff don't. */
-  readonly isManager = computed(() => this.role() === 'owner' || this.role() === 'admin');
+  readonly isManager = computed(() => isManagerRole(this.role()));
 }

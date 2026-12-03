@@ -17,13 +17,13 @@ import {
 } from '@lucide/angular';
 
 import { LanguageService } from '../../../core/i18n';
+import { Plan } from '../../../core/models';
 import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { LoadError, PageHead, SkeletonRows } from '../../../shared/components/app';
 import { injectDrawer, VdButton } from '../../../shared/components/ui';
 import { formatDate, formatMoney, formatQty } from '../../../shared/utils/format';
 import {
   BillingInvoice,
-  BillingPlan,
   ChangePlanResult,
   PlanUsage,
   Subscription,
@@ -78,7 +78,7 @@ export class BillingPage {
   /** Newest first. */
   protected readonly invoices = signal<BillingInvoice[]>([]);
   /** Every plan the business can switch to (including the current one). */
-  protected readonly plans = signal<BillingPlan[]>([]);
+  protected readonly plans = signal<Plan[]>([]);
   /** The invoice whose Paymob page is opening. */
   protected readonly payingId = signal<string | null>(null);
 
@@ -130,7 +130,7 @@ export class BillingPage {
   protected changePlan(): void {
     const sub = this.subscription();
     if (!sub) return;
-    this.openDrawer<BillingPlan, ChangePlanData, ChangePlanDrawer>(ChangePlanDrawer, {
+    this.openDrawer<Plan, ChangePlanData, ChangePlanDrawer>(ChangePlanDrawer, {
       data: {
         plans: this.plans(),
         currentId: sub.plan.id,
@@ -141,7 +141,7 @@ export class BillingPage {
     });
   }
 
-  private async saveChange(plan: BillingPlan): Promise<ChangePlanResult> {
+  private async saveChange(plan: Plan): Promise<ChangePlanResult> {
     // TODO(you): switch the subscription to plan.id, and return 'changed' or 'failed'.
     //  - success: reload (this.load()) and toast "You're now on {{plan}}"
     void plan;

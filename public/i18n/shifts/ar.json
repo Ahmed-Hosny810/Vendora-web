@@ -8,10 +8,10 @@
     "tryAgain": "جرّب تاني",
     "signedInAs": "داخل كـ{{role}}",
     "roles": {
-      "owner": "مالك",
-      "admin": "مدير",
-      "cashier": "كاشير",
-      "inventoryStaff": "موظف مخزون"
+      "TenantOwner": "مالك",
+      "Admin": "مدير",
+      "Cashier": "كاشير",
+      "InventoryStaff": "موظف مخزون"
     },
     "you": "إنت",
     "branch": "الفرع",

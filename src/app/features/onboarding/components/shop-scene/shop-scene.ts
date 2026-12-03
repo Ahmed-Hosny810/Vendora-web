@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-import { BusinessType } from '../../onboarding.models';
+import { BusinessType } from '../../../../core/models';
 
 /**
  * The animated drawing inside the shop window, one per business type.

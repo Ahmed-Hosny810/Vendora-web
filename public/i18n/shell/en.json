@@ -50,10 +50,10 @@
   "setup": "Setup",
   "setupCount": "{{done}} of {{total}} done",
   "roles": {
-    "owner": "Owner",
-    "admin": "Admin",
-    "cashier": "Cashier",
-    "inventoryStaff": "Inventory staff"
+    "TenantOwner": "Owner",
+    "Admin": "Admin",
+    "Cashier": "Cashier",
+    "InventoryStaff": "Inventory staff"
   },
   "branch": "Branch",
   "switchBranch": "Switch branch",

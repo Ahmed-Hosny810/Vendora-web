@@ -14,15 +14,14 @@ import { LucideCircleExclamationPoint } from '@lucide/angular';
 import { LanguageService } from '../../../core/i18n';
 import { AuthPanel } from '../../../layouts/auth-layout/auth-panel';
 import { SITE_LINKS } from '../../../layouts/public-layout/site-links';
+import { PasswordInput, PasswordRules } from '../../../shared/components/app';
+import { checkPassword } from '../../../shared/utils/password';
 import {
-  checkPassword,
   EMAIL_PATTERN,
   ExternalProvider,
   LedState,
   RegisterStatus,
 } from '../auth.models';
-import { PasswordInput } from '../components/password-input/password-input';
-import { PasswordRules } from '../components/password-rules/password-rules';
 import { ReceiptPrinter, ReceiptStamp } from '../components/receipt-printer/receipt-printer';
 import { SocialButtons } from '../components/social-buttons/social-buttons';
 
@@ -70,7 +69,7 @@ export class RegisterPage {
     // Like name@example.com: something @ something . something
     pattern(f.email, EMAIL_PATTERN);
     required(f.password);
-    // All four rules must pass (see checkPassword in auth.models.ts).
+    // All four rules must pass (see checkPassword in shared/utils/password.ts).
     validate(f.password, ({ value }) => {
       const checks = checkPassword(value());
       return Object.values(checks).every(Boolean) ? null : { kind: 'rules' };

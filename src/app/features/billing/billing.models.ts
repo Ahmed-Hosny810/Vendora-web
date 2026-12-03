@@ -1,7 +1,4 @@
-import { OnboardingPlan } from '../onboarding/onboarding.models';
-
-/** A plan as the billing page shows it: the same shape as onboarding's plan cards. */
-export type BillingPlan = OnboardingPlan;
+import { Plan } from '../../core/models';
 
 /**
  * 'active'   = paid up.
@@ -12,7 +9,7 @@ export type BillingPlan = OnboardingPlan;
 export type SubscriptionStatus = 'active' | 'pastDue' | 'expired';
 
 export interface Subscription {
-  plan: BillingPlan;
+  plan: Plan;
   status: SubscriptionStatus;
   /** The paid period: from this day up to (and including) periodEnd. */
   periodStart: Date;
@@ -66,7 +63,7 @@ export interface InvoiceDetails extends BillingInvoice {
 export type ChangePlanResult = 'changed' | 'failed';
 
 /** Limits the new plan would break, e.g. ['branches'] when 3 branches > 1 allowed. */
-export function overLimits(plan: BillingPlan, usage: PlanUsage): UsageKey[] {
+export function overLimits(plan: Plan, usage: PlanUsage): UsageKey[] {
   return USAGE_KEYS.filter((key) => {
     const limit = plan.limits[key];
     return limit !== null && usage[key] > limit;

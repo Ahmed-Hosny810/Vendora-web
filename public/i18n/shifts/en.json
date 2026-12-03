@@ -8,10 +8,10 @@
     "tryAgain": "Try again",
     "signedInAs": "Signed in as {{role}}",
     "roles": {
-      "owner": "owner",
-      "admin": "admin",
-      "cashier": "cashier",
-      "inventoryStaff": "inventory staff"
+      "TenantOwner": "owner",
+      "Admin": "admin",
+      "Cashier": "cashier",
+      "InventoryStaff": "inventory staff"
     },
     "you": "You",
     "branch": "Branch",

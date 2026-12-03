@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LucideCheck, LucideCircleExclamationPoint, LucideX } from '@lucide/angular';
 
-import { PasswordChecks } from '../../auth.models';
+import { PasswordChecks } from '../../../utils/password';
 
 /**
  * Red box listing the password rules, each with ✓ or ✗.
