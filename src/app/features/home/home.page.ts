@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { provideTranslocoScope } from '@jsverse/transloco';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { provideTranslocoScope, TranslocoService } from '@jsverse/transloco';
 
 import { BenefitsSection } from './components/benefits-section/benefits-section';
 import { CtaSection } from './components/cta-section/cta-section';
@@ -11,7 +11,12 @@ import { PricingSection } from './components/pricing-section/pricing-section';
 import { RolesSection } from './components/roles-section/roles-section';
 import { ShowcaseSection } from './components/showcase-section/showcase-section';
 import { TickerSection } from './components/ticker-section/ticker-section';
-import { BillingOption, PricingPlan } from './home.models';
+import { Plan } from '../../core/models';
+import { SubscriptionPlansService } from '../../core/services/tenant/SubscriptionPlans/subscription-plans.service';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
+import { toPlan } from '../../shared/mappers/plan';
+import { Router } from '@angular/router';
 
 /**
  * The home page. Its template only lists the sections in order;
@@ -42,20 +47,26 @@ import { BillingOption, PricingPlan } from './home.models';
   providers: [provideTranslocoScope('home')],
 })
 export class HomePage {
-  // TODO(you): load these from billing. While loading is true, the section
-  // shows grey placeholder cards; with no plans it shows only the note.
-  protected readonly plans = signal<PricingPlan[]>([]);
-  protected readonly plansLoading = signal(true);
-  protected readonly billingOptions = signal<BillingOption[]>([]);
-  protected readonly selectedBilling = signal<string | null>(null);
+  private readonly plansService = inject(SubscriptionPlansService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly router = inject(Router);
+  private readonly planDtos = toSignal(
+    this.plansService.getActivePlans().pipe(catchError(() => of(null))),
+    { initialValue: undefined },
+  );
 
-  protected changeBilling(optionId: string): void {
-    // TODO(you): load the plans for this billing option.
-    this.selectedBilling.set(optionId);
-  }
+  // 2. The current language as a signal ('en' | 'ar').
+  private readonly lang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
 
-  protected choosePlan(plan: PricingPlan): void {
-    // TODO(you): e.g. go to sign-up with this plan selected.
-    void plan;
+  protected readonly plansLoading = computed(() => this.planDtos() === undefined);
+
+  protected readonly plans = computed(() =>
+    (this.planDtos() ?? []).map((dto) => toPlan(dto, this.lang() as 'en' | 'ar')),
+  );
+
+  protected choosePlan(plan: Plan): void {
+    this.router.navigate(['/sign-up'], { queryParams: { plan: plan.code } });
   }
 }

@@ -14,35 +14,6 @@
   }
 }
 
-// Pill switch; the pressed option is filled.
-.billing {
-  display: inline-flex;
-  gap: 4px;
-  margin-block-end: 28px;
-  padding: 4px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  background: var(--paper-0);
-
-  button {
-    min-height: 40px;
-    padding: 0 18px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: none;
-    color: var(--ink-700);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-
-    &[aria-pressed='true'] {
-      background: var(--ink-900);
-      color: var(--ink-on-dark);
-    }
-  }
-}
-
 // One column (max 560px) until desktop, then three.
 .plans {
   display: grid;
