@@ -23,29 +23,3 @@ export interface BranchBar {
   /** Bar length, 0–100. */
   share: number;
 }
-
-// ---------- Pricing (real data, from billing) ----------
-
-/** How long one payment covers, e.g. monthly or yearly. */
-export interface BillingOption {
-  id: string;
-  /** Already translated, e.g. "Monthly". */
-  label: string;
-}
-
-/** A plan card. null in a limit means "unlimited". */
-export interface PricingPlan {
-  id: string;
-  name: string;
-  description: string;
-  price: number;
-  /** Currency code, e.g. "EGP". */
-  currency: string;
-  /** Already translated, e.g. "month". Shown as "/ month". */
-  period: string;
-  limits: {
-    branches: number | null;
-    terminals: number | null;
-    employees: number | null;
-  };
-}

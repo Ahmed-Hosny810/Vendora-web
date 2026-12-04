@@ -1,4 +1,4 @@
-import { UserRole } from '../../core/session';
+import { ROLES, Role } from '../../core/models';
 
 export type EmployeeStatus = 'active' | 'invited' | 'inactive';
 
@@ -7,15 +7,15 @@ export interface Employee {
   fullName: string;
   username: string;
   email: string;
-  role: UserRole;
+  role: Role;
   status: EmployeeStatus;
   /** The signed-in user (shows "You", no actions). */
   isYou: boolean;
 }
 
 /** Roles you can invite (the owner is the one who created the business). */
-export type InviteRole = Exclude<UserRole, 'owner'>;
-export const INVITE_ROLES: readonly InviteRole[] = ['admin', 'cashier', 'inventoryStaff'];
+export type InviteRole = Exclude<Role, typeof ROLES.owner>;
+export const INVITE_ROLES: readonly InviteRole[] = [ROLES.admin, ROLES.cashier, ROLES.inventoryStaff];
 
 /** What the invite form sends. */
 export interface InviteForm {

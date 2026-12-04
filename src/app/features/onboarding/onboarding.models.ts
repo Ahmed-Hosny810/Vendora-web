@@ -1,20 +1,4 @@
-/** Business types, in the order the select lists them. Keys match the API values (TODO(you): confirm). */
-export const BUSINESS_TYPES = [
-  'restaurant',
-  'cafe',
-  'grocery',
-  'minimarket',
-  'pharmacy',
-  'clothing',
-  'furniture',
-  'cosmetics',
-  'accessories',
-  'electronics',
-  'salon',
-  'retail',
-] as const;
-
-export type BusinessType = (typeof BUSINESS_TYPES)[number];
+import { BusinessType } from '../../core/models';
 
 /** Step 1. `type` is '' until the owner picks one. */
 export interface BusinessDetails {
@@ -22,23 +6,6 @@ export interface BusinessDetails {
   nameAr: string;
   type: BusinessType | '';
   inventory: 'track' | 'none';
-}
-
-export const NAME_MAX_LENGTH = 200;
-
-/** A subscription plan as the plan cards show it. `null` limit = unlimited. */
-export interface OnboardingPlan {
-  id: string;
-  name: string;
-  description: string;
-  /** Monthly price in EGP. */
-  price: number;
-  limits: {
-    branches: number | null;
-    products: number | null;
-    cashiers: number | null;
-    variants: boolean;
-  };
 }
 
 /** The first invoice, shown on step 4. */

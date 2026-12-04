@@ -12,7 +12,7 @@ import { OnboardingStage } from '../../../layouts/onboarding-layout/onboarding-s
 import { VdButton } from '../../../shared/components/ui';
 import { OnbHead } from '../components/onb-head/onb-head';
 import { OnboardingDraft } from '../onboarding-draft';
-import { BUSINESS_TYPES, NAME_MAX_LENGTH } from '../onboarding.models';
+import { BUSINESS_TYPES, NAME_MAX_LENGTH } from '../../../core/models';
 
 /**
  * Step 1 of 4: business names, type, currency (locked) and inventory tracking.

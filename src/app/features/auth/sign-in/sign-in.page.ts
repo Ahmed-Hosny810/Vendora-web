@@ -21,8 +21,8 @@ import { SITE_LINKS } from '../../../layouts/public-layout/site-links';
 import { VdButton } from '../../../shared/components/ui';
 import { EMAIL_PATTERN, ExternalProvider, LedState, SignInStatus } from '../auth.models';
 import { CardTerminal } from '../components/card-terminal/card-terminal';
-import { PasswordInput } from '../components/password-input/password-input';
 import { SocialButtons } from '../components/social-buttons/social-buttons';
+import { PasswordInput } from '../../../shared/components/app';
 
 /** Provider names are brand names: the same in every language. */
 const PROVIDER_NAMES: Record<ExternalProvider, string> = { google: 'Google', facebook: 'Facebook' };

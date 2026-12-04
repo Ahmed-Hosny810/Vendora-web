@@ -1,4 +1,4 @@
-import { BusinessType, NAME_MAX_LENGTH } from '../onboarding/onboarding.models';
+import { BusinessType, NAME_MAX_LENGTH } from '../../core/models';
 
 /** Settings → Business. Name and type were set during onboarding. */
 export interface BusinessSettingsForm {

@@ -8,10 +8,10 @@
     "findSale": "Find a sale",
     "currentShift": "Current shift",
     "roles": {
-      "owner": "Owner",
-      "admin": "Admin",
-      "cashier": "Cashier",
-      "inventoryStaff": "Inventory staff"
+      "TenantOwner": "Owner",
+      "Admin": "Admin",
+      "Cashier": "Cashier",
+      "InventoryStaff": "Inventory staff"
     },
     "held": "Held sales",
     "heldCount": "Held sales: {{count}}"

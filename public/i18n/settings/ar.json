@@ -81,10 +81,10 @@
     "discard": "الغي التعديلات",
     "save": "احفظ التعديلات",
     "roles": {
-      "owner": "المالك",
-      "admin": "مدير",
-      "cashier": "كاشير",
-      "inventoryStaff": "موظف مخزون"
+      "TenantOwner": "المالك",
+      "Admin": "مدير",
+      "Cashier": "كاشير",
+      "InventoryStaff": "موظف مخزون"
     }
   },
   "password": {

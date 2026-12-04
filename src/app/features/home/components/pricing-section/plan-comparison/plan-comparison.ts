@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 
-import { PricingPlan } from '../../../home.models';
+import { Plan } from '../../../../../core/models';
 
 /** Table of plan limits side by side. Scrolls sideways on phones. */
 @Component({
@@ -12,7 +12,7 @@ import { PricingPlan } from '../../../home.models';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlanComparison {
-  readonly plans = input.required<readonly PricingPlan[]>();
+  readonly plans = input.required<readonly Plan[]>();
 
-  protected readonly limits = ['branches', 'terminals', 'employees'] as const;
+  protected readonly limits = ['branches', 'products', 'cashiers'] as const;
 }

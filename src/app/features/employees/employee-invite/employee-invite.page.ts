@@ -28,6 +28,7 @@ import {
   LucideShield,
 } from '@lucide/angular';
 
+import { ROLES } from '../../../core/models';
 import { AppSession } from '../../../core/session';
 import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { FormSection, PageHead } from '../../../shared/components/app';
@@ -75,13 +76,17 @@ export class EmployeeInvitePage {
   protected readonly session = inject(AppSession);
   protected readonly limits = EMPLOYEE_LIMITS;
   protected readonly roles = INVITE_ROLES;
-  protected readonly roleIcons = { admin: 'shield', cashier: 'monitor', inventoryStaff: 'package' };
+  protected readonly roleIcons = {
+    [ROLES.admin]: 'shield',
+    [ROLES.cashier]: 'monitor',
+    [ROLES.inventoryStaff]: 'package',
+  };
 
   protected readonly model = signal<InviteForm>({
     fullName: '',
     username: '',
     email: '',
-    role: 'cashier',
+    role: ROLES.cashier,
   });
 
   protected readonly inviteForm = form(this.model, (f) => {

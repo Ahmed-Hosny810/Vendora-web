@@ -11,11 +11,17 @@
 
   @include up(lg) {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+
+    // Desktop: draw the form and the panel text a little smaller ("zoomed out"),
+    // so more of the receipt fits on a laptop screen. 1 = design size.
+    // The side panel reads the same value. Change it here only.
+    --auth-zoom: 0.85;
   }
 }
 
 .au__stage {
   position: relative;
+  zoom: var(--auth-zoom, 1); // the form, drawn a little smaller on desktop
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;

@@ -12,6 +12,7 @@ import { ActivatedRoute } from '@angular/router';
 import { provideTranslocoScope, TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LucideCheck, LucideHistory, LucideMail, LucideSend } from '@lucide/angular';
 
+import { ROLES } from '../../../core/models';
 import { LanguageService } from '../../../core/i18n';
 import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { KpiCard, LoadError } from '../../../shared/components/app';
@@ -79,7 +80,7 @@ export class EmployeeDetailsPage {
   /** The role picked in the select; follows the loaded employee. */
   protected readonly role = linkedSignal<InviteRole | ''>(() => {
     const role = this.employee()?.role;
-    return role && role !== 'owner' ? role : '';
+    return role && role !== ROLES.owner ? role : '';
   });
   protected readonly roleStatus = signal<'idle' | 'saving' | 'failed'>('idle');
   protected readonly roleChanged = computed(() => {
@@ -89,7 +90,7 @@ export class EmployeeDetailsPage {
   /** The owner and you can't be changed here. */
   protected readonly locked = computed(() => {
     const e = this.employee();
-    return !e || e.isYou || e.role === 'owner';
+    return !e || e.isYou || e.role === ROLES.owner;
   });
 
   constructor() {

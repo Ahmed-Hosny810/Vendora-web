@@ -1,11 +1,8 @@
-import { BusinessType } from '../../features/onboarding/onboarding.models';
-
-/** Roles a business user can have. Owner is the one who created the business. */
-export type UserRole = 'owner' | 'admin' | 'cashier' | 'inventoryStaff';
+import { BusinessType, Role } from '../models';
 
 export interface SessionUser {
   name: string;
-  role: UserRole;
+  role: Role;
 }
 
 export interface SessionBusiness {

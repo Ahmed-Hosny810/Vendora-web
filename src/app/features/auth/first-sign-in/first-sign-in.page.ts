@@ -3,11 +3,10 @@ import { form, required, submit, validate } from '@angular/forms/signals';
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import { LucideCircleExclamationPoint } from '@lucide/angular';
 
-import { UserRole } from '../../../core/session';
+import { ROLES, Role } from '../../../core/models';
 import { VdButton, VdWordmark } from '../../../shared/components/ui';
-import { checkPassword } from '../auth.models';
-import { PasswordInput } from '../components/password-input/password-input';
-import { PasswordRules } from '../components/password-rules/password-rules';
+import { PasswordInput, PasswordRules } from '../../../shared/components/app';
+import { checkPassword } from '../../../shared/utils/password';
 
 /**
  * First sign-in (/first-sign-in): an invited employee signed in with the
@@ -34,7 +33,7 @@ export class FirstSignInPage {
   // ---------- Set by your logic (from the signed-in user) ----------
   protected readonly firstName = signal('');
   protected readonly businessName = signal('');
-  protected readonly role = signal<UserRole>('cashier');
+  protected readonly role = signal<Role>(ROLES.cashier);
   protected readonly status = signal<'idle' | 'saving' | 'failed'>('idle');
 
   protected readonly model = signal({ password: '', confirm: '' });
@@ -76,9 +75,9 @@ export class FirstSignInPage {
 
   /** Where they go next, for the line under the button. */
   protected readonly nextKey = computed(() =>
-    this.role() === 'cashier'
+    this.role() === ROLES.cashier
       ? 'nextPos'
-      : this.role() === 'inventoryStaff'
+      : this.role() === ROLES.inventoryStaff
         ? 'nextStock'
         : 'nextOverview',
   );

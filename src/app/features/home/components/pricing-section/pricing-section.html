@@ -13,20 +13,6 @@
       [lead]="t('lead')"
     />
 
-    @if (billingOptions().length > 1) {
-      <div class="billing" role="group" [attr.aria-label]="t('billingLabel')">
-        @for (option of billingOptions(); track option.id) {
-          <button
-            type="button"
-            [attr.aria-pressed]="option.id === selectedBilling()"
-            (click)="billingChange.emit(option.id)"
-          >
-            {{ option.label }}
-          </button>
-        }
-      </div>
-    }
-
     @if (loading()) {
       <div class="plans" role="status">
         <span class="vd-sr">{{ t('loading') }}</span>

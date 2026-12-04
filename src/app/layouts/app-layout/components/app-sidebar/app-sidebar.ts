@@ -3,7 +3,8 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LucideDynamicIcon } from '@lucide/angular';
 
-import { SessionBusiness, UserRole } from '../../../../core/session';
+import { Role } from '../../../../core/models';
+import { SessionBusiness } from '../../../../core/session';
 import { VdWordmark } from '../../../../shared/components/ui';
 import { navFor } from '../../app-nav';
 
@@ -19,7 +20,7 @@ import { navFor } from '../../app-nav';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppSidebar {
-  readonly role = input<UserRole | null>(null);
+  readonly role = input<Role | null>(null);
   readonly business = input<SessionBusiness | null>(null);
   /** Finished setup tasks, or null to hide the setup box. */
   readonly setupDone = input<number | null>(null);

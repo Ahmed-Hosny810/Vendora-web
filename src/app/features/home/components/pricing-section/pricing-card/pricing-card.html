@@ -8,10 +8,10 @@
     <vd-money
       class="price__amount"
       [amount]="plan().price"
-      [currency]="plan().currency"
+      currency="EGP"
       [fractionDigits]="0"
     />
-    <span class="price__per">{{ t('perPeriod', { period: plan().period }) }}</span>
+    <span class="price__per">{{ t('perPeriod', { period: t('month') }) }}</span>
   </p>
 
   <button vdButton="primary" size="lg" block type="button" (click)="choose.emit(plan())">

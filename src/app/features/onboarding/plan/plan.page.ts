@@ -16,12 +16,12 @@ import {
 } from '@lucide/angular';
 
 import { OnboardingStage } from '../../../layouts/onboarding-layout/onboarding-stage';
+import { Plan } from '../../../core/models';
+import { PlanCard } from '../../../shared/components/app';
 import { VdButton } from '../../../shared/components/ui';
 import { ErrorBox } from '../components/error-box/error-box';
 import { OnbHead } from '../components/onb-head/onb-head';
-import { PlanCard } from '../components/plan-card/plan-card';
 import { OnboardingDraft } from '../onboarding-draft';
-import { OnboardingPlan } from '../onboarding.models';
 
 /**
  * Step 2 of 4: choose a monthly plan.
@@ -53,7 +53,7 @@ export class PlanPage {
 
   // ---------- Set by your logic ----------
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
-  protected readonly plans = signal<OnboardingPlan[]>([]);
+  protected readonly plans = signal<Plan[]>([]);
 
   /** Continue was pressed with no plan chosen. */
   protected readonly tried = signal(false);
@@ -84,7 +84,7 @@ export class PlanPage {
     //  - failure: this.status.set('error')
   }
 
-  protected select(plan: OnboardingPlan): void {
+  protected select(plan: Plan): void {
     this.draft.plan.set(plan);
   }
 

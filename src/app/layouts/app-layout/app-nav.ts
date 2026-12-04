@@ -18,7 +18,7 @@ import {
   LucideWallet,
 } from '@lucide/angular';
 
-import { UserRole } from '../../core/session';
+import { ROLES, Role } from '../../core/models';
 
 export interface NavItem {
   /** Key under shell.nav in the translation files. */
@@ -26,7 +26,7 @@ export interface NavItem {
   icon: LucideIcon;
   link: string;
   /** Who sees it. Leave out = owners and admins only. */
-  roles?: UserRole[];
+  roles?: Role[];
 }
 
 export interface NavGroup {
@@ -35,9 +35,9 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-const EVERYONE: UserRole[] = ['owner', 'admin', 'cashier', 'inventoryStaff'];
-const SELLERS: UserRole[] = ['owner', 'admin', 'cashier'];
-const STOCK: UserRole[] = ['owner', 'admin', 'inventoryStaff'];
+const EVERYONE: Role[] = [ROLES.owner, ROLES.admin, ROLES.cashier, ROLES.inventoryStaff];
+const SELLERS: Role[] = [ROLES.owner, ROLES.admin, ROLES.cashier];
+const STOCK: Role[] = [ROLES.owner, ROLES.admin, ROLES.inventoryStaff];
 
 /**
  * The sidebar, top to bottom.
@@ -86,8 +86,8 @@ export const APP_NAV: NavGroup[] = [
 ];
 
 /** The nav filtered for one role; empty groups are dropped. */
-export function navFor(role: UserRole | null): NavGroup[] {
-  const allowed = (item: NavItem) => (item.roles ?? ['owner', 'admin']).includes(role as UserRole);
+export function navFor(role: Role | null): NavGroup[] {
+  const allowed = (item: NavItem) => (item.roles ?? [ROLES.owner, ROLES.admin]).includes(role as Role);
   return APP_NAV.map((group) => ({ ...group, items: group.items.filter(allowed) })).filter(
     (group) => group.items.length > 0,
   );

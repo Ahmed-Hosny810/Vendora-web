@@ -81,10 +81,10 @@
     "discard": "Discard changes",
     "save": "Save changes",
     "roles": {
-      "owner": "Owner",
-      "admin": "Admin",
-      "cashier": "Cashier",
-      "inventoryStaff": "Inventory staff"
+      "TenantOwner": "Owner",
+      "Admin": "Admin",
+      "Cashier": "Cashier",
+      "InventoryStaff": "Inventory staff"
     }
   },
   "password": {

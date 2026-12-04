@@ -6,10 +6,10 @@ import { LucideCircleExclamationPoint, LucideLock } from '@lucide/angular';
 
 import { LanguageService } from '../../../core/i18n';
 import { AuthPanel } from '../../../layouts/auth-layout/auth-panel';
-import { checkPassword, LedState } from '../auth.models';
-import { PasswordInput } from '../components/password-input/password-input';
-import { PasswordRules } from '../components/password-rules/password-rules';
+import { LedState } from '../auth.models';
 import { ReceiptPrinter, ReceiptStamp } from '../components/receipt-printer/receipt-printer';
+import { PasswordInput, PasswordRules } from '../../../shared/components/app';
+import { checkPassword } from '../../../shared/utils/password';
 
 /**
  * Opened from the link in the reset email.

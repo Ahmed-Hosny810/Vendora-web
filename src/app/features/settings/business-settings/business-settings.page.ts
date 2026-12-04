@@ -14,7 +14,7 @@ import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { FormSection, LoadError } from '../../../shared/components/app';
 import { VdButton } from '../../../shared/components/ui';
 import { formatDate } from '../../../shared/utils/format';
-import { BUSINESS_TYPES } from '../../onboarding/onboarding.models';
+import { BUSINESS_TYPES } from '../../../core/models';
 import {
   BusinessFixedFacts,
   BusinessSettingsForm,

@@ -1,10 +1,11 @@
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { provideLucideConfig } from '@lucide/angular';
 
 import { routes } from './app.routes';
 import { provideI18n } from './core/i18n';
+import { baseUrlInterceptor } from './core/interceptors/base-url.interceptor';
 import { provideDialogDefaults } from './shared/components/ui';
 
 export const appConfig: ApplicationConfig = {
@@ -16,7 +17,8 @@ export const appConfig: ApplicationConfig = {
       // and every new page starts at the top.
       withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled' }),
     ),
-    provideHttpClient(withFetch()),
+    // Runs on every request, in this order. Add the token and error interceptors after the URL one.
+    provideHttpClient(withFetch(), withInterceptors([baseUrlInterceptor])),
     provideI18n(),
     // Default look of every icon, matching the design system.
     provideLucideConfig({ size: 20, strokeWidth: 1.75 }),
