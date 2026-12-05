@@ -80,11 +80,13 @@ export class AuthService {
   }
 
   logout(): Observable<void> {
-    return this.http.post('/api/v1/Authentication/logout', null).pipe(
-      catchError(() => of(null)), // sign out locally even if the server call fails
-      tap(() => this.tokens.clear()),
-      map(() => undefined),
-    );
+    return this.http
+      .post('/api/v1/Authentication/logout', null, { withCredentials: true }) // sends and clears the session cookie
+      .pipe(
+        catchError(() => of(null)), // sign out locally even if the server call fails
+        tap(() => this.tokens.clear()),
+        map(() => undefined),
+      );
   }
 
   /** Steps 1-5: PKCE, login, then send the browser to /connect/authorize. The page is left behind. */

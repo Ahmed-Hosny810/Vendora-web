@@ -10,6 +10,7 @@ import { AppNotification, AppSession } from '../../core/session';
 import { AppShell } from './app-shell';
 import { AppSidebar } from './components/app-sidebar/app-sidebar';
 import { AppTopbar } from './components/app-topbar/app-topbar';
+import { AuthService } from '../../core/services/identity/auth/auth.service';
 
 /**
  * Frame for every signed-in business page: dark sidebar on the start side,
@@ -35,6 +36,8 @@ export class AppLayout {
   private readonly language = inject(LanguageService);
   protected readonly session = inject(AppSession);
   protected readonly shell = inject(AppShell);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   protected readonly lang = this.language.lang;
 
   /** The setup box in the sidebar: managers only, hidden once everything is done. */
@@ -76,7 +79,7 @@ export class AppLayout {
   }
 
   protected signOut(): void {
-    // TODO(you): sign out, then go to /sign-in.
+    this.auth.logout().subscribe(() => void this.router.navigateByUrl('/sign-in'));
   }
 
   protected markAllRead(): void {

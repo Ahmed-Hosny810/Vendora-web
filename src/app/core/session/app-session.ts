@@ -1,6 +1,6 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 
-import { isManagerRole } from '../models';
+import { isManagerRole, Role, ROLES } from '../models';
 import {
   AppNotification,
   BranchOption,
@@ -9,6 +9,7 @@ import {
   SETUP_TASKS,
   SetupTask,
 } from './session.models';
+import { TokenStoreService } from '../services/identity/token-store/token-store.service';
 
 /**
  * Who is signed in and what they're working on: shared by the app shell
@@ -18,9 +19,23 @@ import {
  * TODO(you): load the user, business, branches and notifications after
  * sign-in (e.g. in a route resolver or an APP_INITIALIZER), and set them here.
  */
+
+const ROLE_PRIORITY: Role[] = [ROLES.owner, ROLES.admin, ROLES.inventoryStaff, ROLES.cashier];
+
 @Injectable({ providedIn: 'root' })
 export class AppSession {
-  readonly user = signal<SessionUser | null>(null);
+  private readonly tokenService = inject(TokenStoreService);
+  readonly user = computed<SessionUser | null>(() => {
+    const claims = this.tokenService.claims();
+    if (!claims) return null;
+
+    const roles = [claims.role ?? []].flat();
+    const role = ROLE_PRIORITY.find((r) => roles.includes(r));
+    if (!role) return null;
+
+    return { name: claims.given_name || claims.name, role };
+  });
+
   readonly business = signal<SessionBusiness | null>(null);
 
   readonly branches = signal<BranchOption[]>([]);
