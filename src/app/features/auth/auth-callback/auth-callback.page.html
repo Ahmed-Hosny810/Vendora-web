@@ -1,0 +1,42 @@
+<app-receipt-printer
+  [title]="printerTitle()"
+  [led]="led()"
+  [stamp]="stamp()"
+  *transloco="let t; read: 'auth.callback'"
+>
+  <div class="lines">
+    @switch (status()) {
+      @case ('signingIn') {
+        <div class="head" aria-hidden="true">
+          <b>vendora</b>
+          <span>{{ t('signingInKind') }}</span>
+        </div>
+        <div class="center" role="status">
+          <span class="spin" aria-hidden="true"></span>
+          <h2 class="title">{{ t('signingInTitle') }}</h2>
+          <p>{{ t('signingInText') }}</p>
+        </div>
+      }
+      @case ('failed') {
+        <div class="head" aria-hidden="true">
+          <b>vendora</b>
+          <span>{{ t('failedKind') }}</span>
+        </div>
+        <div class="center">
+          <span class="big-icon danger" aria-hidden="true"
+            ><svg lucideCircleExclamationPoint></svg
+          ></span>
+          <h2 class="title">{{ t('failedTitle') }}</h2>
+          <p>{{ reason() === 'unsupported' ? t('unsupportedText') : t('failedText') }}</p>
+        </div>
+        <hr class="rule" />
+        <a class="total" routerLink="/sign-in">
+          <span>
+            <ng-container *transloco="let a; read: 'auth'">{{ a('backToSignIn') }}</ng-container>
+          </span>
+          <small>{{ t('return') }}</small>
+        </a>
+      }
+    }
+  </div>
+</app-receipt-printer>

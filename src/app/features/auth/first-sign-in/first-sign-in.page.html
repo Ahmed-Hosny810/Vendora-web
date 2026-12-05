@@ -9,7 +9,13 @@
           firstName() ? t('firstSignIn.title', { name: firstName() }) : t('firstSignIn.titleNoName')
         }}
       </h1>
-      <p>{{ t('firstSignIn.text', { business: businessName() }) }}</p>
+      <p>
+        {{
+          businessName()
+            ? t('firstSignIn.text', { business: businessName() })
+            : t('firstSignIn.textNoBusiness')
+        }}
+      </p>
     </div>
 
     @if (status() === 'failed') {
@@ -21,6 +27,26 @@
 
     <fieldset class="fields" [disabled]="saving()">
       <legend class="vd-sr">{{ t('firstSignIn.legend') }}</legend>
+
+      <div class="vd-field">
+        <label class="vd-field__label" for="fs-temp"
+          >{{ t('firstSignIn.temp') }}<span class="req" aria-hidden="true">*</span></label
+        >
+        <app-password-input
+          inputId="fs-temp"
+          autocomplete="current-password"
+          size="md"
+          [field]="passwordForm.temp"
+          [invalid]="!!errors().temp"
+          [describedBy]="errors().temp ? 'fs-temp-error' : null"
+        />
+        @if (errors().temp; as error) {
+          <p id="fs-temp-error" class="vd-field__error" role="alert">
+            <svg lucideCircleExclamationPoint aria-hidden="true"></svg
+            >{{ t('firstSignIn.' + error) }}
+          </p>
+        }
+      </div>
 
       <div class="vd-field">
         <label class="vd-field__label" for="fs-password"

@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { form, FormField, maxLength, submit, validate } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import {
   LucideArrowLeft,
@@ -37,6 +37,7 @@ import {
   ShiftBlocker,
   ShiftSummary,
 } from '../shifts.models';
+import { AuthService } from '../../../core/services/identity/auth/auth.service';
 
 /**
  * Close shift (/pos/shift/close): review the totals, count the drawer,
@@ -74,6 +75,8 @@ export class ShiftClosePage {
   protected readonly cash = formatCash;
   protected readonly signed = formatSigned;
   protected readonly time = formatTime;
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   // ---------- Set by your logic ----------
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
@@ -144,6 +147,6 @@ export class ShiftClosePage {
   }
 
   protected signOut(): void {
-    // TODO(you): sign out.
+    this.auth.logout().subscribe(() => void this.router.navigateByUrl('/sign-in'));
   }
 }

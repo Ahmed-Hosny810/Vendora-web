@@ -85,7 +85,8 @@
       "unavailableText": "Try again later, or sign in with your email.",
       "noEmailTitle": "{{provider}} didn’t share your email address.",
       "noEmailText": "Allow email access in {{provider}} and try again, or sign in with your email.",
-      "conflictTitle": "We couldn’t sign you in with {{provider}}.",
+      "failedTitle": "We couldn’t sign you in.",
+    "conflictTitle": "We couldn’t sign you in with {{provider}}.",
       "serverMessage": "Message from Vendora: “{{message}}”"
     },
     "redirect": {
@@ -209,6 +210,7 @@
       "passwordRules": "This password doesn’t meet the requirements below.",
       "confirmRequired": "Enter your password again.",
       "mismatch": "Passwords don’t match.",
+      "failed": "We couldn’t create your account. Please try again.",
       "usernameTaken": "This username is taken. Try another one.",
       "emailTaken": "An account already uses this email.",
       "signInInstead": "Sign in instead"
@@ -224,12 +226,29 @@
       "missing": "Missing"
     }
   },
+  "callback": {
+    "signingInPrinter": "Signing you in…",
+    "signingInKind": "SIGN-IN · Checking",
+    "signingInTitle": "Signing you in",
+    "signingInText": "One moment while we finish setting up your session.",
+    "failedPrinter": "Sign-in not completed",
+    "failedKind": "SIGN-IN · Not completed",
+    "void": "Void",
+    "voidSub": "Sign-in failed",
+    "failedTitle": "We couldn’t finish signing you in",
+    "failedText": "Your sign-in link may have expired or already been used. Please sign in again.",
+    "unsupportedText": "This account belongs to the Vendora platform team and can’t use the business app.",
+    "return": "RETURN"
+  },
   "firstSignIn": {
     "tag": "First sign-in",
     "title": "Hi {{name}}, choose your own password",
     "titleNoName": "Choose your own password",
     "text": "You signed in with temporary details from {{business}}. Set a password only you know to continue.",
     "legend": "Your new password",
+    "temp": "Your temporary password",
+    "tempRequired": "Enter the temporary password from your invitation email.",
+    "textNoBusiness": "You signed in with temporary details from your invitation. Set a password only you know to continue.",
     "password": "New password",
     "hint": "At least 8 characters, with an uppercase letter, a lowercase letter and a number.",
     "confirm": "Confirm new password",

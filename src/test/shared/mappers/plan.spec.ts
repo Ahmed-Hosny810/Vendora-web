@@ -1,5 +1,5 @@
-import { SubscriptionPlanDto } from '../../core/models/tenant/subscription-plan.dto';
-import { toPlan } from './plan';
+import { SubscriptionPlanDto } from '../../../app/core/models/tenant/subscription-plan.dto';
+import { toPlan } from '../../../app/shared/mappers/plan';
 
 const dto: SubscriptionPlanDto = {
   id: 'p1',

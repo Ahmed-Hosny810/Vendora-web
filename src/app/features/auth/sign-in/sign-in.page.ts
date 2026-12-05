@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { form, FormField, pattern, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { TranslocoDirective } from '@jsverse/transloco';
 import {
   LucideCircleExclamationPoint,
@@ -16,6 +17,8 @@ import {
   LucideTriangleExclamationPoint,
 } from '@lucide/angular';
 
+import { AuthService } from '../../../core/services/identity/auth/auth.service';
+import { ApiError } from '../../../shared/models/ApiError';
 import { AuthPanel } from '../../../layouts/auth-layout/auth-panel';
 import { SITE_LINKS } from '../../../layouts/public-layout/site-links';
 import { VdButton } from '../../../shared/components/ui';
@@ -23,6 +26,7 @@ import { EMAIL_PATTERN, ExternalProvider, LedState, SignInStatus } from '../auth
 import { CardTerminal } from '../components/card-terminal/card-terminal';
 import { SocialButtons } from '../components/social-buttons/social-buttons';
 import { PasswordInput } from '../../../shared/components/app';
+import { signInStatusFromError } from './sign-in-errors';
 
 /** Provider names are brand names: the same in every language. */
 const PROVIDER_NAMES: Record<ExternalProvider, string> = { google: 'Google', facebook: 'Facebook' };
@@ -87,13 +91,21 @@ const BANNERS: Partial<Record<SignInStatus, Banner>> = {
     text: '',
     role: 'alert',
   },
+  signInFailed: {
+    tone: 'danger',
+    icon: 'error',
+    title: 'failedTitle',
+    text: '',
+    role: 'alert',
+  },
 };
 
 /**
  * Sign in: a form on a card-payment terminal.
  *
- * The page draws whatever `status` says (see SignInStatus). Your logic
- * (the TODOs below) calls the API and sets `status`.
+ * The page draws whatever `status` says (see SignInStatus). Submitting calls
+ * AuthService.login, which on success sends the browser away (the sign-in finishes
+ * on /auth/callback); on failure the error picks the status.
  */
 @Component({
   selector: 'app-sign-in-page',
@@ -116,6 +128,7 @@ const BANNERS: Partial<Record<SignInStatus, Banner>> = {
 })
 export class SignInPage {
   private readonly panel = inject(AuthPanel);
+  private readonly auth = inject(AuthService);
 
   // ---------- Form ----------
   protected readonly model = signal({ email: '', password: '' });
@@ -189,12 +202,18 @@ export class SignInPage {
     if (this.signInForm().invalid()) this.shakes.update((n) => n + 1);
 
     await submit(this.signInForm, async () => {
-      // TODO(you): sign in with this.model().email and this.model().password.
-      //  - before the request:  this.status.set('submitting')
-      //  - wrong email/password: this.status.set('wrongCredentials')
-      //  - email not verified:   this.status.set('emailNotVerified')
-      //  - account inactive:     this.status.set('inactive')
-      //  - success:              navigate to the app
+      const { email, password } = this.model();
+      this.status.set('submitting');
+      try {
+        // On success the browser leaves for /connect/authorize, so the page stays in
+        // 'submitting' until it unloads.
+        await firstValueFrom(this.auth.login(email, password));
+      } catch (error) {
+        const message = error instanceof ApiError ? error.message : '';
+        const status = signInStatusFromError(message);
+        this.serverMessage.set(status === 'signInFailed' ? message : '');
+        this.status.set(status);
+      }
     });
   }
 

@@ -41,7 +41,6 @@ export class PublicLayout {
 
   /** Header or footer: the user picked a language. */
   protected changeLanguage(lang: AppLang): void {
-    // TODO(you): switch the app language here (LanguageService has a method for it).
-    void lang;
+    void this.language.use(lang);
   }
 }

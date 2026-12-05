@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LucideCheck, LucideMail, LucideMinus } from '@lucide/angular';
 
@@ -20,10 +20,14 @@ export class CheckEmailPage {
   private readonly language = inject(LanguageService);
 
   /**
-   * The address the link was sent to. Empty = a general sentence without it.
-   * TODO(you): fill it, e.g. from the register page (router state or a service).
+   * The address the link was sent to, passed by the register page through the router state.
+   * Empty (page opened directly, or reloaded) = a general sentence without it.
    */
-  protected readonly email = signal('');
+  protected readonly email = signal(
+    (inject(Router).getCurrentNavigation()?.extras.state?.['email'] as string | undefined) ??
+      (history.state?.email as string | undefined) ??
+      '',
+  );
 
   /** The three steps; only the first is done. */
   protected readonly steps = [
