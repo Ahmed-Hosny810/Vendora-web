@@ -17,6 +17,7 @@ export type LedState = 'ok' | 'wait' | 'err';
  *  - wrongCredentials:     red "Email or password is incorrect."
  *  - emailNotVerified:     blue "Verify your email to sign in."
  *  - inactive:             yellow "This account is inactive."
+ *  - signInFailed:         red "We couldn't sign you in." with the server's message (locked, already signed in elsewhere...)
  *  - redirecting:          "Taking you to Google…" with a Cancel button
  *  - externalCancelled:    the user cancelled on Google/Facebook
  *  - externalUnavailable:  the provider can't be used right now
@@ -29,6 +30,7 @@ export type SignInStatus =
   | 'wrongCredentials'
   | 'emailNotVerified'
   | 'inactive'
+  | 'signInFailed'
   | 'redirecting'
   | 'externalCancelled'
   | 'externalUnavailable'

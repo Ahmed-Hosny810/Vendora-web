@@ -1,7 +1,7 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { TestBed } from '@angular/core/testing';
 
-import { ToastService } from './toast.service';
+import { ToastService } from '../../../../app/shared/components/ui/toast/toast.service';
 
 describe('ToastService', () => {
   let service: ToastService;

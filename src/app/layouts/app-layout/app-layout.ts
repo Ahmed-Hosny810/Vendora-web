@@ -59,8 +59,7 @@ export class AppLayout {
 
   // ---------- top bar actions ----------
   protected changeLanguage(lang: AppLang): void {
-    // TODO(you): switch the app language here (same as in PublicLayout).
-    void lang;
+    void this.language.use(lang);
   }
 
   protected changeBranch(id: string): void {

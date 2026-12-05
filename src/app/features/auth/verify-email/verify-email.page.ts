@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LucideCheck, LucideCircleExclamationPoint } from '@lucide/angular';
 
 import { LanguageService } from '../../../core/i18n';
+import { AuthService } from '../../../core/services/identity/auth/auth.service';
 import { AuthPanel } from '../../../layouts/auth-layout/auth-panel';
 import { LedState } from '../auth.models';
 import { ReceiptPrinter, ReceiptStamp } from '../components/receipt-printer/receipt-printer';
@@ -30,12 +32,10 @@ import { ReceiptPrinter, ReceiptStamp } from '../components/receipt-printer/rece
 export class VerifyEmailPage {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
+  private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
 
-  /**
-   * Set by your logic.
-   * TODO(you): read the token from the link (the URL), send it to the API,
-   * then set 'verified' or 'invalid'.
-   */
+  /** Starts 'checking'; the constructor sends the link's values to the API. */
   protected readonly status = signal<'checking' | 'verified' | 'invalid'>('checking');
 
   protected readonly led = computed<LedState>(() => {
@@ -62,5 +62,23 @@ export class VerifyEmailPage {
 
   constructor() {
     inject(AuthPanel).show('verify');
+    void this.verify();
+  }
+
+  /** The email link is /verify-email?UserId=...&Token=... (the token is already encoded). */
+  private async verify(): Promise<void> {
+    const query = this.route.snapshot.queryParamMap;
+    const userId = query.get('UserId') ?? query.get('userId');
+    const token = query.get('Token') ?? query.get('token');
+    if (!userId || !token) {
+      this.status.set('invalid');
+      return;
+    }
+    try {
+      await firstValueFrom(this.auth.confirmEmail({ userId, token }));
+      this.status.set('verified');
+    } catch {
+      this.status.set('invalid');
+    }
   }
 }

@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, pattern, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LucideArrowLeft, LucideCircleExclamationPoint, LucideSend } from '@lucide/angular';
 
+import { AuthService } from '../../../core/services/identity/auth/auth.service';
 import { AuthPanel } from '../../../layouts/auth-layout/auth-panel';
 import { VdButton } from '../../../shared/components/ui';
 import { EMAIL_PATTERN, LedState } from '../auth.models';
@@ -55,6 +57,8 @@ export class ForgotPasswordPage {
   );
   protected readonly shakes = signal(0);
 
+  private readonly auth = inject(AuthService);
+
   constructor() {
     inject(AuthPanel).show('forgot');
   }
@@ -65,9 +69,13 @@ export class ForgotPasswordPage {
     if (this.forgotForm().invalid()) this.shakes.update((n) => n + 1);
 
     await submit(this.forgotForm, async () => {
-      // TODO(you): ask the API to send a reset link to this.model().email.
-      //  - before the request: this.status.set('submitting')
-      //  - when it answers (whatever it says): this.status.set('sent')
+      this.status.set('submitting');
+      try {
+        await firstValueFrom(this.auth.forgotPassword({ email: this.model().email.trim() }));
+      } catch {
+        // The API never says whether the email exists, so the page says the same either way.
+      }
+      this.status.set('sent');
     });
   }
 }

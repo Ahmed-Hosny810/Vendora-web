@@ -30,7 +30,6 @@ export class AuthLayout {
 
   /** The side panel's language switch was clicked. */
   protected changeLanguage(lang: AppLang): void {
-    // TODO(you): switch the app language here (same as in PublicLayout).
-    void lang;
+    void this.language.use(lang);
   }
 }

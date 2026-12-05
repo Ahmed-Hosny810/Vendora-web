@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { form, required, submit, validate } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LucideCircleExclamationPoint, LucideLock } from '@lucide/angular';
 
 import { LanguageService } from '../../../core/i18n';
+import { AuthService } from '../../../core/services/identity/auth/auth.service';
 import { AuthPanel } from '../../../layouts/auth-layout/auth-panel';
 import { LedState } from '../auth.models';
 import { ReceiptPrinter, ReceiptStamp } from '../components/receipt-printer/receipt-printer';
@@ -36,6 +38,12 @@ import { checkPassword } from '../../../shared/utils/password';
 export class ResetPasswordPage {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
+  private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+
+  /** From the email link: /reset-password?UserId=...&Token=... */
+  private readonly userId: string | null;
+  private readonly token: string | null;
 
   protected readonly model = signal({ password: '', confirm: '' });
 
@@ -50,11 +58,7 @@ export class ResetPasswordPage {
     );
   });
 
-  /**
-   * Set by your logic.
-   * TODO(you): read the token (and email) from the link. If the token is
-   * already known to be bad, set 'invalid' right away.
-   */
+  /** 'invalid' right away when the link has no user or token. */
   protected readonly status = signal<'idle' | 'submitting' | 'success' | 'invalid'>('idle');
   /** Shown on the slip: "PASSWORD RESET · For nour@bayt.eg". Empty = no email shown. */
   protected readonly email = signal('');
@@ -123,17 +127,35 @@ export class ResetPasswordPage {
 
   constructor() {
     inject(AuthPanel).show('reset');
+    const query = this.route.snapshot.queryParamMap;
+    this.userId = query.get('UserId') ?? query.get('userId');
+    this.token = query.get('Token') ?? query.get('token');
+    if (!this.userId || !this.token) this.status.set('invalid');
   }
 
   protected async onSubmit(event: Event): Promise<void> {
     event.preventDefault();
     if (this.busy()) return;
 
+    if (!this.userId || !this.token) return;
+    const { userId, token } = this;
+
     await submit(this.resetForm, async () => {
-      // TODO(you): save this.model().password with the token from the link.
-      //  - before the request: this.status.set('submitting')
-      //  - token expired/used: this.status.set('invalid')
-      //  - success:            this.status.set('success')
+      const { password, confirm } = this.model();
+      this.status.set('submitting');
+      try {
+        await firstValueFrom(
+          this.auth.resetPassword({
+            userId,
+            token,
+            newPassword: password,
+            confirmNewPassword: confirm,
+          }),
+        );
+        this.status.set('success');
+      } catch {
+        this.status.set('invalid');
+      }
     });
   }
 }

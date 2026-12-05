@@ -1,10 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ApiError } from '../../../../shared/models/ApiError';
-import { ApiResponse } from '../../../../shared/models/ApiResponse';
-import { SubscriptionPlanDto } from '../../../models/tenant/subscription-plan.dto';
-import { SubscriptionPlansService } from './subscription-plans.service';
+import { ApiError } from '../../../../app/shared/models/ApiError';
+import { ApiResponse } from '../../../../app/shared/models/ApiResponse';
+import { SubscriptionPlanDto } from '../../../../app/core/models/tenant/subscription-plan.dto';
+import { SubscriptionPlansService } from '../../../../app/core/services/tenant/SubscriptionPlans/subscription-plans.service';
 
 const BASE = '/api/v1/SubscriptionPlans';
 

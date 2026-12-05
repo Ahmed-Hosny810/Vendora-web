@@ -7,11 +7,16 @@ import {
   signal,
 } from '@angular/core';
 import { form, FormField, pattern, required, submit, validate } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LucideCircleExclamationPoint } from '@lucide/angular';
 
 import { LanguageService } from '../../../core/i18n';
+import { AuthService } from '../../../core/services/identity/auth/auth.service';
+import { SignupPlanService } from '../../../core/services/identity/signup-plan/signup-plan.service';
+import { ApiError } from '../../../shared/models/ApiError';
+import { ToastService } from '../../../shared/components/ui';
 import { AuthPanel } from '../../../layouts/auth-layout/auth-panel';
 import { SITE_LINKS } from '../../../layouts/public-layout/site-links';
 import { PasswordInput, PasswordRules } from '../../../shared/components/app';
@@ -24,6 +29,7 @@ import {
 } from '../auth.models';
 import { ReceiptPrinter, ReceiptStamp } from '../components/receipt-printer/receipt-printer';
 import { SocialButtons } from '../components/social-buttons/social-buttons';
+import { registerConflicts } from './register-errors';
 
 /**
  * Create account: the form prints out as a receipt.
@@ -52,6 +58,11 @@ export class RegisterPage {
   private readonly panel = inject(AuthPanel);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly signupPlan = inject(SignupPlanService);
+  private readonly toast = inject(ToastService);
 
   // ---------- Form ----------
   protected readonly model = signal({
@@ -159,6 +170,9 @@ export class RegisterPage {
   constructor() {
     this.panel.show('register');
 
+    // /sign-up?plan=<code> comes from the home page; keep it until onboarding.
+    this.signupPlan.set(this.route.snapshot.queryParamMap.get('plan'));
+
     // When the user changes the username/email, the server's "taken" no longer applies.
     effect(() => {
       this.model().username;
@@ -178,17 +192,36 @@ export class RegisterPage {
     if (this.busy() || this.done()) return;
 
     await submit(this.registerForm, async () => {
-      // TODO(you): create the account with this.model() (not "confirm").
-      //  - before the request:       this.status.set('submitting')
-      //  - username already used:    this.usernameTaken.set(true); this.status.set('idle')
-      //  - email already registered: this.emailTaken.set(true);    this.status.set('idle')
-      //  - success:                  this.status.set('success')
+      const { name, username, email, password, confirm } = this.model();
+      this.status.set('submitting');
+      try {
+        await firstValueFrom(
+          this.auth.register({
+            userName: username.trim(),
+            email: email.trim(),
+            fullName: name.trim(),
+            password,
+            confirmPassword: confirm,
+          }),
+        );
+        this.status.set('success');
+      } catch (error) {
+        const message = error instanceof ApiError ? error.message : '';
+        const conflicts = registerConflicts(message);
+        this.usernameTaken.set(conflicts.username);
+        this.emailTaken.set(conflicts.email);
+        this.status.set('idle');
+        // Not a field problem (validation, network, ...): show what the server said.
+        if (!conflicts.username && !conflicts.email) {
+          this.toast.error(message || this.transloco.translate('auth.register.errors.failed'));
+        }
+      }
     });
   }
 
   /** "Check your email" button, shown after success. */
   protected continueAfterSuccess(): void {
-    // TODO(you): go to /check-email (and pass the email so it can show it).
+    void this.router.navigate(['/check-email'], { state: { email: this.model().email.trim() } });
   }
 
   /** Google or Facebook pressed. */

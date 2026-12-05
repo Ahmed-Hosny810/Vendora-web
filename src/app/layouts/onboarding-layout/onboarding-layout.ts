@@ -34,8 +34,7 @@ export class OnboardingLayout {
 
   /** The top bar's language link was clicked. */
   protected changeLanguage(lang: AppLang): void {
-    // TODO(you): switch the app language here (same as in PublicLayout).
-    void lang;
+    void this.language.use(lang);
   }
 
   /** The top bar's Sign out was clicked. */

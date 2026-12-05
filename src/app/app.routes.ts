@@ -62,6 +62,14 @@ export const routes: Routes = [
             (m) => m.ResetPasswordPage,
           ),
       },
+      {
+        // Where Identity sends the browser back after sign-in (?code=...&state=...).
+        path: 'auth/callback',
+        loadComponent: () =>
+          import('./features/auth/auth-callback/auth-callback.page').then(
+            (m) => m.AuthCallbackPage,
+          ),
+      },
     ],
   },
   {

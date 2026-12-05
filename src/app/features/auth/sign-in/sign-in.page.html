@@ -54,7 +54,7 @@
             }
           </div>
         </div>
-        @if (status() === 'externalConflict' && serverMessage()) {
+        @if ((status() === 'externalConflict' || status() === 'signInFailed') && serverMessage()) {
           <p class="server-note">
             {{ t('signIn.banner.serverMessage', { message: serverMessage() }) }}
           </p>
