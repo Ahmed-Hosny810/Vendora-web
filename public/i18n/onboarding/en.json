@@ -151,6 +151,7 @@
     "monthlyPrice": "Monthly price",
     "errorTitle": "We couldn’t create your business.",
     "errorText": "Nothing was lost. Check your connection and try again.",
+    "signInAgain": "Your business was created. Please sign in again to continue.",
     "create": "Create business",
     "creating": "Creating your business…",
     "calm": "This only happens once, so please keep this page open."
@@ -175,6 +176,7 @@
     "pay": "Proceed to payment",
     "opening": "Opening Paymob checkout…",
     "didntOpen": "Checkout didn’t open?",
+    "payFailed": "We couldn’t open the payment page. Please try again.",
     "errorTitle": "We couldn’t load your invoice",
     "errorText": "Your business is saved. Try again in a moment."
   },

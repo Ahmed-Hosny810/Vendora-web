@@ -22,8 +22,12 @@
         <span [attr.lang]="otherLang()">{{ t('language.' + otherLang()) }}</span>
       </button>
 
-      <a class="hdr__signin" routerLink="/sign-in">{{ t('site.signIn') }}</a>
-      <a class="hdr__start" vdButton="primary" routerLink="/sign-up">{{ t('site.getStarted') }}</a>
+      @if (signedIn()) {
+        <app-site-account />
+      } @else {
+        <a class="hdr__signin" routerLink="/sign-in">{{ t('site.signIn') }}</a>
+        <a class="hdr__start" vdButton="primary" routerLink="/sign-up">{{ t('site.getStarted') }}</a>
+      }
 
       <button
         #menuButton
@@ -58,13 +62,17 @@
         }
       </nav>
       <div class="sheet__foot">
-        <a vdButton="primary" size="lg" block routerLink="/sign-up" (click)="closeMenu()">
-          {{ t('site.getStarted') }}
-        </a>
+        @if (!signedIn()) {
+          <a vdButton="primary" size="lg" block routerLink="/sign-up" (click)="closeMenu()">
+            {{ t('site.getStarted') }}
+          </a>
+        }
         <div class="sheet__row">
-          <a class="hdr__signin" routerLink="/sign-in" (click)="closeMenu()">{{
-            t('site.signIn')
-          }}</a>
+          @if (!signedIn()) {
+            <a class="hdr__signin" routerLink="/sign-in" (click)="closeMenu()">{{
+              t('site.signIn')
+            }}</a>
+          }
           <button
             class="hdr__lang"
             type="button"

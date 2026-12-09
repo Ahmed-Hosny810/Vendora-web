@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   ElementRef,
+  inject,
   input,
   output,
   signal,
@@ -13,7 +14,9 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { LucideArrowRight, LucideGlobe, LucideMenu, LucideX } from '@lucide/angular';
 
 import { AppLang } from '../../../../core/i18n';
+import { TokenStoreService } from '../../../../core/services/identity/token-store/token-store.service';
 import { VdButton, VdWordmark } from '../../../../shared/components/ui';
+import { SiteAccount } from '../site-account/site-account';
 
 /** One link in the header. `fragment` is the id of a section on the home page. */
 interface NavLink {
@@ -24,8 +27,10 @@ interface NavLink {
 /**
  * Header of the public website (home, pricing, sign in…).
  *
- * Presentational: it shows the current language and tells the parent when
+ * Mostly presentational: it shows the current language and tells the parent when
  * the user picks the other one. It does NOT switch the language itself.
+ * The one thing it reads itself is whether someone is signed in: then "Sign in" and
+ * "Get started" give way to the account menu (SiteAccount).
  *
  * @example
  * <app-site-header [lang]="lang()" (languageChange)="changeLanguage($event)" />
@@ -37,6 +42,7 @@ interface NavLink {
     TranslocoDirective,
     VdButton,
     VdWordmark,
+    SiteAccount,
     LucideGlobe,
     LucideMenu,
     LucideX,
@@ -51,6 +57,9 @@ interface NavLink {
   },
 })
 export class SiteHeader {
+  /** Someone is signed in: show their account menu instead of the sign-in buttons. */
+  protected readonly signedIn = inject(TokenStoreService).hasSession;
+
   /** The language the page is shown in now. */
   readonly lang = input.required<AppLang>();
 

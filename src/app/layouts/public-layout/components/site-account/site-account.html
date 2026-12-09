@@ -1,0 +1,55 @@
+<ng-container *transloco="let t; read: 'site.account'">
+  <button
+    #trigger
+    class="acc__btn"
+    type="button"
+    aria-haspopup="true"
+    aria-controls="site-account-panel"
+    [attr.aria-expanded]="open()"
+    [attr.aria-label]="t('open', { name: name() })"
+    (click)="toggle()"
+  >
+    <span class="acc__avatar" aria-hidden="true">
+      {{ letters() }}
+      @if (needsAttention()) {
+        <span class="acc__dot"></span>
+      }
+    </span>
+    <span class="acc__name" dir="auto">{{ firstName() }}</span>
+    <svg lucideChevronDown class="acc__chev" aria-hidden="true"></svg>
+  </button>
+
+  @if (open()) {
+    <div class="acc__panel" id="site-account-panel" role="group" [attr.aria-label]="t('label')">
+      <div class="acc__who">
+        <span class="acc__avatar acc__avatar--lg" aria-hidden="true">{{ letters() }}</span>
+        <div class="acc__id">
+          <b dir="auto">{{ name() }}</b>
+          <span dir="ltr">{{ email() }}</span>
+        </div>
+      </div>
+
+      <div class="acc__chips">
+        @if (role(); as r) {
+          <span class="chip">{{ t('roles.' + r) }}</span>
+        }
+        <span class="chip chip--{{ state() }}">
+          <span class="chip__dot" aria-hidden="true"></span>{{ t('state.' + state()) }}
+        </span>
+      </div>
+
+      @if (destination(); as to) {
+        <p class="acc__hint">{{ t('hint.' + copyKey()) }}</p>
+        <a vdButton="primary" block [routerLink]="to" (click)="close()">
+          {{ t('cta.' + copyKey()) }}<svg lucideArrowRight class="vd-flip-rtl" aria-hidden="true"></svg>
+        </a>
+      } @else {
+        <p class="acc__hint">{{ t('hint.platform') }}</p>
+      }
+
+      <button class="acc__out" type="button" (click)="signOut()">
+        <svg lucideLogOut class="vd-flip-rtl" aria-hidden="true"></svg>{{ t('signOut') }}
+      </button>
+    </div>
+  }
+</ng-container>

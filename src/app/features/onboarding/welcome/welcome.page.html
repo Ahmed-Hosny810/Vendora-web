@@ -40,6 +40,8 @@
   </ol>
 
   <div class="skip">
-    <button type="button" class="skip__link" (click)="skip()">{{ t('welcome.skip') }}</button>
+    <button vdButton="secondary" size="lg" type="button" (click)="skip()">
+      {{ t('welcome.skip') }}<svg lucideArrowRight class="vd-flip-rtl" aria-hidden="true"></svg>
+    </button>
   </div>
 </ng-container>

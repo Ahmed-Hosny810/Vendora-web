@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import {
+  LucideArrowRight,
   LucideClock,
   LucideIcon,
   LucideLayers,
@@ -12,6 +14,7 @@ import {
 } from '@lucide/angular';
 
 import { OnboardingStage } from '../../../layouts/onboarding-layout/onboarding-stage';
+import { VdButton } from '../../../shared/components/ui';
 import { ChecklistItem } from '../components/checklist-item/checklist-item';
 import { OnbHead } from '../components/onb-head/onb-head';
 import { OnboardingDraft } from '../onboarding-draft';
@@ -34,19 +37,34 @@ const ROWS: Record<ChecklistKey, ChecklistRow> = {
   sale: { key: 'sale', icon: LucideReceiptText },
 };
 
+/** Where each task's Start button goes. */
+const TARGETS: Record<ChecklistKey, string> = {
+  branch: '/branches/new',
+  terminal: '/branches', // a terminal is added from its branch's page
+  products: '/products/new',
+  stock: '/inventory/opening',
+  employees: '/employees/invite',
+  shift: '/pos/shift/open',
+  sale: '/pos/checkout',
+};
+
+/** "Skip for now" goes here. */
+const DASHBOARD = '/overview';
+
 /**
  * After activation: the shop is open, and a checklist leads to the first sale.
  * No stepper here. "Add opening stock" only shows when inventory is tracked.
  */
 @Component({
   selector: 'app-welcome-page',
-  imports: [TranslocoDirective, OnbHead, ChecklistItem],
+  imports: [TranslocoDirective, VdButton, OnbHead, ChecklistItem, LucideArrowRight],
   templateUrl: './welcome.page.html',
   styleUrl: './welcome.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WelcomePage {
   protected readonly draft = inject(OnboardingDraft);
+  private readonly router = inject(Router);
 
   // ---------- Set by your logic ----------
   /** Tasks already finished. TODO(you): fill from the API (e.g. a branch exists). */
@@ -79,11 +97,10 @@ export class WelcomePage {
   }
 
   protected start(key: ChecklistKey): void {
-    // TODO(you): open the screen for this task, e.g. 'branch' → this.router.navigate(['/branches/new'])
-    void key;
+    void this.router.navigateByUrl(TARGETS[key]);
   }
 
   protected skip(): void {
-    // TODO(you): go to the dashboard.
+    void this.router.navigateByUrl(DASHBOARD);
   }
 }
