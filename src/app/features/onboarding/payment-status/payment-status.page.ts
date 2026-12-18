@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   effect,
   inject,
   signal,
@@ -21,34 +20,40 @@ import {
 } from '@lucide/angular';
 import {
   catchError,
+  defer,
+  EMPTY,
+  filter,
   finalize,
-  forkJoin,
+  fromEvent,
   map,
   merge,
   Observable,
   of,
+  repeat,
+  startWith,
   Subject,
   switchMap,
+  takeUntil,
+  tap,
   timer,
 } from 'rxjs';
 
 import { AuthService } from '../../../core/services/identity/auth/auth.service';
 import { TokenStoreService } from '../../../core/services/identity/token-store/token-store.service';
-import { BillingHubService } from '../../../core/services/tenant/billing-hub/billing-hub.service';
-import { SubscriptionInvoicesService } from '../../../core/services/tenant/subscription-invoices/subscription-invoices.service';
 import { SubscriptionPaymentsService } from '../../../core/services/tenant/subscription-payments/subscription-payments.service';
-import { TenantsService } from '../../../core/services/tenant/tenants/tenants.service';
 import { OnboardingStage, StageOptions } from '../../../layouts/onboarding-layout/onboarding-stage';
 import { VdButton } from '../../../shared/components/ui';
 import { OnbHead } from '../components/onb-head/onb-head';
 import { MiniStep, StepsMini } from '../components/steps-mini/steps-mini';
 import { OnboardingDraft } from '../onboarding-draft';
 import { PaymentStatus } from '../onboarding.models';
-import { isWaitingForToken, PaymentSnapshot, toPaymentStatus } from './payment-status';
-
-/** The token's access flag can lag the payment by about 30 s (Identity caches a "no"). */
-const TOKEN_RETRY_MS = 5000;
-const TOKEN_RETRY_MAX = 10;
+import {
+  isPaidAndActive,
+  nextPollDelay,
+  PaymentSnapshot,
+  TOKEN_REFRESH_MS,
+  toPaymentStatus,
+} from './payment-status';
 
 /** The small progress list for each status (keys under onboarding.status.steps). */
 const MINI: Record<PaymentStatus, MiniStep[]> = {
@@ -113,17 +118,14 @@ const SCENE: Record<PaymentStatus, StageOptions> = {
 export class PaymentStatusPage {
   protected readonly draft = inject(OnboardingDraft);
   private readonly stage = inject(OnboardingStage);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly hub = inject(BillingHubService);
-  private readonly invoices = inject(SubscriptionInvoicesService);
   private readonly payments = inject(SubscriptionPaymentsService);
-  private readonly tenants = inject(TenantsService);
   private readonly auth = inject(AuthService);
   private readonly tokens = inject(TokenStoreService);
 
-  /** Asks the page to read the state again (the button, or a token retry). */
+  /** The "Check again" button: starts a fresh round of asking. */
   private readonly recheck$ = new Subject<void>();
-  private tokenRetries = 0;
+  /** When the token was last refreshed here, so a slow "no" is retried every few seconds only. */
+  private lastTokenRefreshAt = 0;
 
   // ---------- Set by your logic ----------
   protected readonly status = signal<PaymentStatus>('waiting');
@@ -136,77 +138,70 @@ export class PaymentStatusPage {
     // The shop follows the status: blinking bulbs, lights off, lights on, open.
     effect(() => this.stage.show(SCENE[this.status()]));
 
-    // Read the state when the live connection opens, when the server says a payment changed,
-    // after a reconnect, and when asked. A newer read replaces one still running.
-    merge(this.hub.watchPayments(), this.recheck$)
+    // Ask when the page opens, when "Check again" is pressed, and when the tab comes back to
+    // the front. A hidden tab stops asking. A new round replaces the one still running.
+    const tabShown$ = fromEvent(document, 'visibilitychange').pipe(filter(() => !document.hidden));
+    const tabHidden$ = fromEvent(document, 'visibilitychange').pipe(filter(() => document.hidden));
+
+    merge(this.recheck$, tabShown$)
       .pipe(
-        switchMap(() => this.read()),
+        startWith(undefined),
+        switchMap(() => this.pollRound().pipe(takeUntil(tabHidden$))),
         takeUntilDestroyed(),
       )
-      .subscribe((snapshot) => {
-        if (!snapshot) return;
-        this.status.set(toPaymentStatus(snapshot));
-        this.retryTokenLater(snapshot);
-      });
+      .subscribe();
   }
 
   protected checkAgain(): void {
     this.checking.set(true);
-    this.tokenRetries = 0;
+    this.lastTokenRefreshAt = 0;
     this.recheck$.next();
   }
 
   /**
-   * The newest invoice, its newest payment and the business, from the API (the live message
-   * is only a hint). When the invoice is paid and the business active, the token is refreshed
-   * first: the business_access claim only changes in a new token.
-   * A failed read gives null and leaves the screen as it is; "Check again" tries once more.
+   * One round of asking: read now, then again after a short wait, until the result is final
+   * (failed or active) or two minutes have passed. Every read goes to the API, so the screen
+   * is right on any instance and after any reload; nothing depends on a message arriving.
    */
-  private read(): Observable<PaymentSnapshot | null> {
-    return forkJoin({
-      page: this.invoices.list({ pageSize: 1, orderKey: 'CreatedAt', orderDescending: true }),
-      tenant: this.tenants.getCurrent(),
-    }).pipe(
-      switchMap(({ page, tenant }) => {
-        const invoice = page.items[0];
-        const payment$ =
-          invoice && invoice.status !== 'Paid'
-            ? this.payments
-                .list({
-                  filter: { invoiceId: invoice.id },
-                  pageSize: 1,
-                  orderKey: 'CreatedAt',
-                  orderDescending: true,
-                })
-                .pipe(map((p) => p.items[0]))
-            : of(undefined);
-        const token$ =
-          invoice?.status === 'Paid' && tenant.status === 'Active'
-            ? this.auth.refresh()
-            : of(undefined);
+  private pollRound(): Observable<void> {
+    const startedAt = Date.now();
 
-        return forkJoin({ payment: payment$, token: token$ }).pipe(
-          map(
-            ({ payment }): PaymentSnapshot => ({
-              invoice,
-              payment,
-              tenant,
-              hasAccess: this.tokens.businessAccess(),
-            }),
-          ),
-        );
+    return defer(() => this.read()).pipe(
+      tap((snapshot) => {
+        if (snapshot) this.status.set(toPaymentStatus(snapshot));
       }),
-      catchError(() => of(null)),
-      finalize(() => this.checking.set(false)),
+      repeat({
+        delay: () => {
+          const wait = nextPollDelay(Date.now() - startedAt, this.status());
+          return wait === null ? EMPTY : timer(wait);
+        },
+      }),
+      map(() => undefined),
     );
   }
 
-  /** Paid and active but the token still says no: look again in a few seconds. */
-  private retryTokenLater(snapshot: PaymentSnapshot): void {
-    if (!isWaitingForToken(snapshot) || this.tokenRetries >= TOKEN_RETRY_MAX) return;
-    this.tokenRetries++;
-    timer(TOKEN_RETRY_MS)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.recheck$.next());
+  /**
+   * One read of the status endpoint. When the invoice is paid and the business active but the
+   * token still says "no access", the token is refreshed (at most every few seconds): the
+   * business_access flag only changes in a new token. A failed read gives null and leaves the
+   * screen as it is; the next round or "Check again" tries once more.
+   */
+  private read(): Observable<PaymentSnapshot | null> {
+    return this.payments.getStatus().pipe(
+      switchMap((status) => {
+        const tokenBehind =
+          isPaidAndActive(status) &&
+          !this.tokens.businessAccess() &&
+          Date.now() - this.lastTokenRefreshAt >= TOKEN_REFRESH_MS;
+
+        if (!tokenBehind) return of(status);
+
+        this.lastTokenRefreshAt = Date.now();
+        return this.auth.refresh().pipe(map(() => status));
+      }),
+      map((status): PaymentSnapshot => ({ status, hasAccess: this.tokens.businessAccess() })),
+      catchError(() => of(null)),
+      finalize(() => this.checking.set(false)),
+    );
   }
 }

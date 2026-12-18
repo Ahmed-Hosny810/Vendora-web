@@ -64,6 +64,11 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "ssl": true,
+            "sslKey": ".cert/localhost-key.pem",
+            "sslCert": ".cert/localhost.pem"
+          },
           "configurations": {
             "production": {
               "buildTarget": "vendora-web:build:production"

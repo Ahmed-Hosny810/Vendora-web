@@ -7,6 +7,7 @@ import { PagedApiResponse } from '../../../../shared/models/PagedApiResponse';
 import { toQueryParams } from '../../../../shared/utils/query-params';
 import { Page, unwrap, unwrapPaged } from '../../../../shared/utils/unwrap';
 import {
+  PaymentStatusDto,
   PaymobCheckoutDto,
   StartPaymobCheckoutRequest,
   SubscriptionPaymentDto,
@@ -24,6 +25,18 @@ export class SubscriptionPaymentsService {
         params: toQueryParams(query),
       })
       .pipe(unwrapPaged());
+  }
+
+  /**
+   * Where the payment stands now: invoice, newest attempt and business status in one small
+   * answer. Without an invoice id it looks at the business's newest invoice.
+   */
+  getStatus(invoiceId?: string): Observable<PaymentStatusDto> {
+    return this.http
+      .get<ApiResponse<PaymentStatusDto>>('/api/v1/payments/status', {
+        params: toQueryParams({ invoiceId }),
+      })
+      .pipe(unwrap());
   }
 
   getById(paymentId: string): Observable<SubscriptionPaymentDto> {

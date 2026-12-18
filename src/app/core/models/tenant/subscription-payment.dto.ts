@@ -1,10 +1,12 @@
 // Mirrors Pos.tenant.Application/Features/SubscriptionPayments.
 import { PagedRequest } from '../../../shared/models/PagedRequest';
 import {
+  InvoiceStatus,
   PaymentMethod,
   PaymentProvider,
   PaymentStatus,
   PaymobCheckoutStatus,
+  TenantStatus,
 } from './tenant-statuses';
 
 /** SubscriptionPaymentDto: one payment attempt on an invoice. */
@@ -23,6 +25,19 @@ export interface SubscriptionPaymentDto {
   status: PaymentStatus;
   paidAt: string | null;
   createdAt: string;
+}
+
+/**
+ * PaymentStatusDto: where the payment stands now (GET /api/v1/payments/status). Small on
+ * purpose: the payment screen asks it every few seconds.
+ *  - invoiceId / invoiceStatus: the asked invoice, or the newest one; null when there is none.
+ *  - paymentStatus: newest attempt on that invoice; only filled while the invoice is not paid.
+ */
+export interface PaymentStatusDto {
+  invoiceId: string | null;
+  invoiceStatus: InvoiceStatus | null;
+  paymentStatus: PaymentStatus | null;
+  tenantStatus: TenantStatus;
 }
 
 /**
