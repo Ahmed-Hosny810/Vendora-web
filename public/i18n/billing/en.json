@@ -5,6 +5,7 @@
     "loading": "Loading billing…",
     "errorTitle": "Couldn't load billing",
     "errorText": "Check your connection and try again.",
+    "payFailed": "We couldn't open the payment page. Please try again.",
     "tryAgain": "Try again",
     "dueTitle": "Invoice to pay.",
     "dueText": "{{number}} for {{amount}} EGP is due on {{date}}. Pay it to keep selling without interruption.",
@@ -51,7 +52,9 @@
     "invoiceStatus": {
       "paid": "Paid",
       "unpaid": "Unpaid",
-      "failed": "Payment failed"
+      "failed": "Payment failed",
+      "overdue": "Overdue",
+      "cancelled": "Cancelled"
     },
     "pay": "Pay",
     "payInvoice": "Pay invoice {{number}}",
@@ -94,7 +97,9 @@
     "statuses": {
       "paid": "Paid",
       "unpaid": "Unpaid",
-      "failed": "Payment failed"
+      "failed": "Payment failed",
+      "overdue": "Overdue",
+      "cancelled": "Cancelled"
     },
     "description": "Description",
     "amount": "Amount (EGP)",
@@ -113,6 +118,9 @@
     "paidText": "Invoice {{number}} ({{amount}} EGP) is paid. Your plan runs until {{date}}.",
     "failedTitle": "The payment didn't go through",
     "failedText": "No money was taken. Try again, or use another card.",
+    "slowTitle": "This is taking longer than usual",
+    "slowText": "We haven't heard back about your payment yet. If you paid, it can take a few more minutes to show up. Check again, or come back to Billing later.",
+    "checkAgain": "Check again",
     "tryAgain": "Try again on Paymob",
     "backToBilling": "Back to billing",
     "viewInvoice": "View invoice"

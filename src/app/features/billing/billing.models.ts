@@ -35,7 +35,8 @@ export function usageLevel(used: number, limit: number | null): UsageLevel {
   return used / limit >= 0.8 ? 'near' : 'ok';
 }
 
-export type InvoiceStatus = 'paid' | 'unpaid' | 'failed';
+/** 'overdue' = unpaid and past its due date. */
+export type InvoiceStatus = 'paid' | 'unpaid' | 'overdue' | 'failed' | 'cancelled';
 
 export interface BillingInvoice {
   id: string;
