@@ -27,6 +27,17 @@
           </div>
         }
       }
+      @case ('slow') {
+        <span class="ic" aria-hidden="true"><svg lucideLoaderCircle></svg></span>
+        <h1>{{ t('slowTitle') }}</h1>
+        <p>{{ t('slowText') }}</p>
+        <div class="acts">
+          <button vdButton="primary" type="button" (click)="checkAgain()">
+            <svg lucideRefreshCw aria-hidden="true"></svg>{{ t('checkAgain') }}
+          </button>
+          <a vdButton routerLink="/billing">{{ t('backToBilling') }}</a>
+        </div>
+      }
       @case ('failed') {
         <span class="ic" aria-hidden="true"><svg lucideCircleX></svg></span>
         <h1>{{ t('failedTitle') }}</h1>

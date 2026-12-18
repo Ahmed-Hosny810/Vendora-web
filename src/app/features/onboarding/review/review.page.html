@@ -10,6 +10,9 @@
       <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
       <span class="vd-banner__body">
         <strong>{{ t('review.errorTitle') }}</strong> {{ t('review.errorText') }}
+        @if (serverMessage()) {
+          <br />{{ serverMessage() }}
+        }
       </span>
     </div>
   }

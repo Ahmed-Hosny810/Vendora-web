@@ -4,6 +4,8 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/authGuard/auth.guard';
 import { areaGuard } from './core/guards/areaGuard/area.guard';
 import { guestGuard } from './core/guards/guestGuard/guest.guard';
+import { paymentReturnGuard } from './core/guards/paymentReturnGuard/payment-return.guard';
+import { pendingTenantGuard } from './core/guards/pendingTenantGuard/pending-tenant.guard';
 import { AppSession } from './core/session';
 
 export const routes: Routes = [
@@ -141,6 +143,7 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        canActivate: [pendingTenantGuard],
         loadComponent: () =>
           import('./features/onboarding/business-details/business-details.page').then(
             (m) => m.BusinessDetailsPage,
@@ -148,10 +151,12 @@ export const routes: Routes = [
       },
       {
         path: 'plan',
+        canActivate: [pendingTenantGuard],
         loadComponent: () => import('./features/onboarding/plan/plan.page').then((m) => m.PlanPage),
       },
       {
         path: 'review',
+        canActivate: [pendingTenantGuard],
         loadComponent: () =>
           import('./features/onboarding/review/review.page').then((m) => m.ReviewPage),
       },
@@ -169,7 +174,8 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'welcome',
+        // The checklist after the shop is open. Start and Skip lead into the main app.
+        path: 'setup',
         loadComponent: () =>
           import('./features/onboarding/welcome/welcome.page').then((m) => m.WelcomePage),
       },
@@ -496,6 +502,13 @@ export const routes: Routes = [
           import('./features/access-denied/access-denied.page').then((m) => m.AccessDeniedPage),
       },
     ],
+  },
+  {
+    // The one address Paymob returns to after the payment page. The guard sends the browser on
+    // to /onboarding/payment or /billing/payment (see paymentReturnGuard); it never renders.
+    path: 'payment/result',
+    canActivate: [authGuard, paymentReturnGuard],
+    children: [],
   },
   {
     // Component gallery for development. canMatch hides it in production builds.

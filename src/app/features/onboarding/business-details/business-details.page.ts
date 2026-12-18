@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { form, FormField, maxLength, required, submit, validate } from '@angular/forms/signals';
 import { TranslocoDirective } from '@jsverse/transloco';
 import {
@@ -37,6 +38,7 @@ import { BUSINESS_TYPES, NAME_MAX_LENGTH } from '../../../core/models';
 })
 export class BusinessDetailsPage {
   private readonly draft = inject(OnboardingDraft);
+  private readonly router = inject(Router);
 
   protected readonly types = BUSINESS_TYPES;
   protected readonly maxLength = NAME_MAX_LENGTH;
@@ -75,8 +77,8 @@ export class BusinessDetailsPage {
     }
 
     await submit(this.detailsForm, async () => {
-      // TODO(you): the details are already in OnboardingDraft.details.
-      //  Go to the next step: this.router.navigate(['/onboarding/plan'])
+      // The details are already in OnboardingDraft.details (the form edits it directly).
+      await this.router.navigateByUrl('/onboarding/plan');
     });
   }
 }

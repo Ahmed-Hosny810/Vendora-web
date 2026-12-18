@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import {
+  LucideArrowRight,
   LucideClock,
   LucideIcon,
   LucideLayers,
@@ -10,8 +13,12 @@ import {
   LucideStore,
   LucideUserPlus,
 } from '@lucide/angular';
+import { catchError, of } from 'rxjs';
 
+import { LanguageService } from '../../../core/i18n';
+import { TenantsService } from '../../../core/services/tenant/tenants/tenants.service';
 import { OnboardingStage } from '../../../layouts/onboarding-layout/onboarding-stage';
+import { VdButton } from '../../../shared/components/ui';
 import { ChecklistItem } from '../components/checklist-item/checklist-item';
 import { OnbHead } from '../components/onb-head/onb-head';
 import { OnboardingDraft } from '../onboarding-draft';
@@ -34,26 +41,73 @@ const ROWS: Record<ChecklistKey, ChecklistRow> = {
   sale: { key: 'sale', icon: LucideReceiptText },
 };
 
+/** Where each task's Start button goes. */
+const TARGETS: Record<ChecklistKey, string> = {
+  branch: '/branches/new',
+  terminal: '/branches', // a terminal is added from its branch's page
+  products: '/products/new',
+  stock: '/inventory/opening',
+  employees: '/employees/invite',
+  shift: '/pos/shift/open',
+  sale: '/pos/checkout',
+};
+
+/** "Skip for now" goes here. */
+const DASHBOARD = '/overview';
+
 /**
  * After activation: the shop is open, and a checklist leads to the first sale.
  * No stepper here. "Add opening stock" only shows when inventory is tracked.
  */
 @Component({
   selector: 'app-welcome-page',
-  imports: [TranslocoDirective, OnbHead, ChecklistItem],
+  imports: [TranslocoDirective, VdButton, OnbHead, ChecklistItem, LucideArrowRight],
   templateUrl: './welcome.page.html',
   styleUrl: './welcome.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WelcomePage {
   protected readonly draft = inject(OnboardingDraft);
+  private readonly router = inject(Router);
 
-  // ---------- Set by your logic ----------
-  /** Tasks already finished. TODO(you): fill from the API (e.g. a branch exists). */
-  protected readonly done = signal<ReadonlySet<ChecklistKey>>(new Set());
-  /** TODO(you): read from the created business, not the draft, after a refresh. */
-  protected readonly businessName = computed(() => this.draft.details().nameEn.trim());
-  protected readonly tracksInventory = computed(() => this.draft.details().inventory === 'track');
+  private readonly lang = inject(LanguageService).lang;
+
+  /**
+   * The business as the API has it (name, inventory mode, usage counts). Null while loading and
+   * if the call fails; the page then shows what the onboarding draft remembers, if anything.
+   */
+  private readonly tenant = toSignal(
+    inject(TenantsService)
+      .getCurrent({ tenantUsageCounters: true })
+      .pipe(catchError(() => of(null))),
+    { initialValue: null },
+  );
+
+  protected readonly businessName = computed(() => {
+    const tenant = this.tenant();
+    if (!tenant) return this.draft.details().nameEn.trim();
+    return (this.lang() === 'ar' ? tenant.nameAr || tenant.nameEn : tenant.nameEn).trim();
+  });
+
+  protected readonly tracksInventory = computed(() => {
+    const tenant = this.tenant();
+    return tenant
+      ? tenant.inventoryMode === 'TrackStock'
+      : this.draft.details().inventory === 'track';
+  });
+
+  /**
+   * Tasks already finished. Only what the Tenant service counts is known today: a branch exists,
+   * a product exists. The rest (terminal, stock, employees, shift, sale) tick when their
+   * services exist.
+   */
+  protected readonly done = computed<ReadonlySet<ChecklistKey>>(() => {
+    const usage = this.tenant()?.tenantUsageCounters;
+    const done = new Set<ChecklistKey>();
+    if (usage && usage.branchCount > 0) done.add('branch');
+    if (usage && usage.productCount > 0) done.add('products');
+    return done;
+  });
 
   protected readonly rows = computed(() =>
     CHECKLIST_KEYS.filter((key) => key !== 'stock' || this.tracksInventory()).map(
@@ -79,11 +133,10 @@ export class WelcomePage {
   }
 
   protected start(key: ChecklistKey): void {
-    // TODO(you): open the screen for this task, e.g. 'branch' → this.router.navigate(['/branches/new'])
-    void key;
+    void this.router.navigateByUrl(TARGETS[key]);
   }
 
   protected skip(): void {
-    // TODO(you): go to the dashboard.
+    void this.router.navigateByUrl(DASHBOARD);
   }
 }

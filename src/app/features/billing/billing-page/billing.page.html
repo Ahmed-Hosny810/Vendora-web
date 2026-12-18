@@ -170,7 +170,7 @@
                         class="vd-badge vd-badge--dot"
                         [class.vd-badge--success]="inv.status === 'paid'"
                         [class.vd-badge--warning]="inv.status === 'unpaid'"
-                        [class.vd-badge--danger]="inv.status === 'failed'"
+                        [class.vd-badge--danger]="inv.status === 'failed' || inv.status === 'overdue'"
                         >{{ t('invoiceStatus.' + inv.status) }}</span
                       >
                     </td>

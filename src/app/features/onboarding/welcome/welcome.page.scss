@@ -50,24 +50,16 @@
   }
 }
 
-.skip__link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--pine-600);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
+// The way out of the checklist: a real button, at the end of the list.
+.skip {
+  display: flex;
+  justify-content: flex-end;
+  padding-block-start: 4px;
 
-  &:hover {
-    color: var(--pine-700);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
+  @media (max-width: 599px) {
+    > button {
+      width: 100%;
+    }
   }
 }
 

@@ -11,11 +11,16 @@ export function canEnter(area: Area, claims: IdTokenClaims): boolean {
   if (area === 'first-sign-in') return mustChange;
   if (mustChange) return false; // must set a password before anything else
 
-  if (area === 'onboarding') return claims.user_type === 'PendingTenant';
-  if (claims.user_type !== 'Tenant') return false;
-
   const roles = [claims.role ?? []].flat();
   const isOwner = roles.includes(ROLES.owner);
+
+  // A PendingTenant is creating the business. Once it exists the user becomes a Tenant owner,
+  // who still needs the invoice, payment and welcome steps of the same flow.
+  if (area === 'onboarding') {
+    return claims.user_type === 'PendingTenant' || (claims.user_type === 'Tenant' && isOwner);
+  }
+  if (claims.user_type !== 'Tenant') return false;
+
   const hasAccess = claims.business_access !== 'false';
   const onlyCashier = roles.length > 0 && roles.every((role) => role === ROLES.cashier);
 

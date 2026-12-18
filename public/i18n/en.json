@@ -35,6 +35,39 @@
       "privacy": "Privacy policy",
       "copyright": "© {{year}} Vendora",
       "language": "Language"
+    },
+    "account": {
+      "open": "Account menu for {{name}}",
+      "label": "Account",
+      "roles": {
+        "TenantOwner": "Owner",
+        "Admin": "Admin",
+        "Cashier": "Cashier",
+        "InventoryStaff": "Inventory staff"
+      },
+      "state": {
+        "ready": "Signed in",
+        "setup": "Setup not finished",
+        "password": "Password change needed",
+        "paused": "Access paused",
+        "platform": "Platform account"
+      },
+      "hint": {
+        "ready": "Your workspace is ready.",
+        "setup": "Create your business to start selling.",
+        "password": "Replace your temporary password to continue.",
+        "pausedOwner": "The subscription needs a payment before the team can work.",
+        "pausedOther": "Your business's subscription is paused. Ask the owner to renew it.",
+        "platform": "This website is for business accounts. Platform staff use the admin tools."
+      },
+      "cta": {
+        "ready": "Open my workspace",
+        "setup": "Continue setup",
+        "password": "Set my password",
+        "pausedOwner": "Go to billing",
+        "pausedOther": "See details"
+      },
+      "signOut": "Sign out"
     }
   },
   "common": {

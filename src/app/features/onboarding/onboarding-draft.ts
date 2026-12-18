@@ -1,6 +1,7 @@
-import { Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 
 import { Plan } from '../../core/models';
+import { SignupPlanService } from '../../core/services/identity/signup-plan/signup-plan.service';
 import { BusinessDetails } from './onboarding.models';
 
 /**
@@ -24,8 +25,9 @@ export class OnboardingDraft {
   readonly plan = signal<Plan | null>(null);
 
   /**
-   * Plan id chosen on the website's pricing section, e.g. from ?plan=growth.
-   * TODO(you): set it when the owner arrives from the pricing section.
+   * Plan code chosen on the website's pricing section (/sign-up?plan=<code>), kept by the
+   * register page in sessionStorage. It may be stale: the plan page ignores a code that is
+   * not in the list of active plans.
    */
-  readonly websitePlanId = signal<string | null>(null);
+  readonly websitePlanCode = signal<string | null>(inject(SignupPlanService).get());
 }
