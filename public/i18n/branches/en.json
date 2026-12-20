@@ -24,7 +24,7 @@
     "emptyTitle": "No branches yet",
     "emptyText": "Add your first branch to start selling. Its name and address appear on receipts.",
     "limitTitle": "You’ve used all {{count}} branches in your plan",
-    "limitText": "Deactivate a branch or upgrade your plan to add another.",
+    "limitText": "Upgrade your plan to add another. Inactive branches still count toward the limit.",
     "viewPlans": "View plans",
     "errorTitle": "We couldn’t load the branches",
     "errorText": "Check your connection and try again.",
@@ -86,6 +86,7 @@
       "codeRequired": "Enter a branch code.",
       "codeFormat": "Use letters, numbers, hyphens (-) or underscores (_) only — no spaces.",
       "codeTaken": "This code is already used by another branch.",
+      "loadFailed": "We couldn’t open this branch.",
       "failed": "We couldn’t save the branch. Check your connection and try again."
     }
   },
@@ -120,6 +121,11 @@
     "edit_": "Edit",
     "editLabel": "Edit {{name}}",
     "savedTitle": "Branch saved",
+    "makeMain": "Make main branch",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "changed": "Branch updated",
+    "actionFailed": "We couldn’t update the branch. Try again.",
     "savedText": "{{name}} is ready. Add a terminal next.",
     "terminalSaved": "Terminal saved",
     "errorTitle": "We couldn’t load this branch",

@@ -192,17 +192,6 @@
         <!-- 3 · Advanced settings -->
         <app-form-section [n]="3" [title]="t('sections.advanced')" [note]="t('later')" advanced>
           <label class="vd-choice toggle">
-            <b id="b-main-label">{{ t('main') }}</b>
-            <span id="b-main-text">{{ t('mainText') }}</span>
-            <input
-              type="checkbox"
-              role="switch"
-              aria-labelledby="b-main-label"
-              aria-describedby="b-main-text"
-              [formField]="branchForm.isMain"
-            />
-          </label>
-          <label class="vd-choice toggle">
             <b id="b-neg-label">{{ t('negative') }}</b>
             <span id="b-neg-text">{{ t('negativeText') }}</span>
             <input

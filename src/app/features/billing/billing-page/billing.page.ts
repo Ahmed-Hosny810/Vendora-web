@@ -32,6 +32,7 @@ import { TenantsService } from '../../../core/services/tenant/tenants/tenants.se
 import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { LoadError, PageHead, SkeletonRows } from '../../../shared/components/app';
 import {
+  currentSubscription,
   isVisibleInvoice,
   toBillingInvoice,
   toPlanUsage,
@@ -110,10 +111,7 @@ export class BillingPage {
   protected readonly subscription = computed<Subscription | null>(() => {
     const data = this.data();
     if (!data) return null;
-    const subs = data.tenant.tenantSubscriptions.filter((s) => s !== null);
-    // The one in use; a business that never paid has only a Pending one.
-    const current =
-      subs.find((s) => s.status === 'Active' || s.status === 'PastDue') ?? subs[0];
+    const current = currentSubscription(data.tenant);
     return current ? toSubscription(current, data.plans, this.lang()) : null;
   });
 

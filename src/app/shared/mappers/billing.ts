@@ -2,6 +2,7 @@ import { Plan } from '../../core/models';
 import { SubscriptionInvoiceDto } from '../../core/models/tenant/subscription-invoice.dto';
 import { InvoiceStatus as ApiInvoiceStatus } from '../../core/models/tenant/tenant-statuses';
 import {
+  TenantDto,
   TenantSubscriptionDto,
   TenantUsageCountersDto,
 } from '../../core/models/tenant/tenant.dto';
@@ -86,6 +87,12 @@ export function toSubscription(
     periodStart: dto.currentPeriodStart ? new Date(dto.currentPeriodStart) : new Date(),
     periodEnd: dto.currentPeriodEnd ? new Date(dto.currentPeriodEnd) : new Date(),
   };
+}
+
+/** The subscription the business is using now; a business that never paid has only a Pending one. */
+export function currentSubscription(tenant: TenantDto): TenantSubscriptionDto | null {
+  const all = tenant.tenantSubscriptions.filter((s) => s !== null);
+  return all.find((s) => s.status === 'Active' || s.status === 'PastDue') ?? all[0] ?? null;
 }
 
 export function toPlanUsage(dto: TenantUsageCountersDto | null): PlanUsage {

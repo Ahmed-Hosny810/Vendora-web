@@ -9,6 +9,7 @@ import {
   SETUP_TASKS,
   SetupTask,
 } from './session.models';
+import { BranchesService } from '../services/branch/branches/branches.service';
 import { TokenStoreService } from '../services/identity/token-store/token-store.service';
 
 /**
@@ -25,6 +26,7 @@ const ROLE_PRIORITY: Role[] = [ROLES.owner, ROLES.admin, ROLES.inventoryStaff, R
 @Injectable({ providedIn: 'root' })
 export class AppSession {
   private readonly tokenService = inject(TokenStoreService);
+  private readonly branchesApi = inject(BranchesService);
   readonly user = computed<SessionUser | null>(() => {
     const claims = this.tokenService.claims();
     if (!claims) return null;
@@ -43,6 +45,26 @@ export class AppSession {
   readonly branch = computed(
     () => this.branches().find((branch) => branch.id === this.branchId()) ?? null,
   );
+
+  /**
+   * Loads the branch list for the switcher (owners and admins; other roles can't read it yet).
+   * Call it again after a branch is added, renamed, activated or deactivated. Keeps the chosen
+   * branch while it is still active; otherwise picks the main branch, then the first one.
+   */
+  loadBranches(): void {
+    if (!this.isManager()) return;
+    this.branchesApi.list().subscribe({
+      next: (list) => {
+        const active = list.filter((b) => b.status === 'Active');
+        this.branches.set(active.map((b) => ({ id: b.id, name: b.nameEn })));
+        if (!active.some((b) => b.id === this.branchId())) {
+          this.branchId.set((active.find((b) => b.isMain) ?? active[0])?.id ?? null);
+        }
+      },
+      // The switcher keeps what it had; the next load tries again.
+      error: () => undefined,
+    });
+  }
 
   readonly notifications = signal<AppNotification[]>([]);
   readonly unreadCount = computed(() => this.notifications().filter((n) => n.unread).length);

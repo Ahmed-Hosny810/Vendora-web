@@ -55,6 +55,9 @@ export class AppLayout {
       )
       .subscribe(() => this.shell.navOpen.set(false));
 
+    // The branch switcher in the top bar.
+    this.session.loadBranches();
+
     // While the drawer is open, the page behind it doesn't scroll.
     const body = inject(DOCUMENT).body;
     effect(() => (body.style.overflow = this.shell.navOpen() ? 'hidden' : ''));
@@ -66,8 +69,8 @@ export class AppLayout {
   }
 
   protected changeBranch(id: string): void {
-    // TODO(you): switch branch: this.session.branchId.set(id), then reload branch data.
-    void id;
+    // The pages that depend on the branch (stock, shifts, sales) read session.branch() when they exist.
+    this.session.branchId.set(id);
   }
 
   protected openProfile(): void {

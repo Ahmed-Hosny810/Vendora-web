@@ -35,6 +35,12 @@
               {{ b.active ? t('status.active') : t('status.inactive') }}
             </span>
           </ng-container>
+          @if (b.active && !b.isMain) {
+            <button vdButton type="button" (click)="makeMain()">{{ t('details.makeMain') }}</button>
+          }
+          <button vdButton type="button" (click)="toggleActive()">
+            {{ b.active ? t('details.deactivate') : t('details.activate') }}
+          </button>
           <a vdButton [routerLink]="['/branches', b.id, 'edit']">
             <svg lucidePencil aria-hidden="true"></svg>{{ t('details.edit') }}
           </a>

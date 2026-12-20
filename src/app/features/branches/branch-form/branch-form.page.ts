@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   form,
   FormField,
@@ -8,14 +9,21 @@ import {
   submit,
   validate,
 } from '@angular/forms/signals';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { provideTranslocoScope, TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LucideCheck, LucideCircleExclamationPoint } from '@lucide/angular';
 
 import { AppSession } from '../../../core/session';
+import { BranchesService } from '../../../core/services/branch/branches/branches.service';
 import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { FormSection, PageHead } from '../../../shared/components/app';
-import { VdButton } from '../../../shared/components/ui';
+import { ToastService, VdButton } from '../../../shared/components/ui';
+import {
+  toBranch,
+  toBranchForm,
+  toSaveBranchRequest,
+} from '../../../shared/mappers/branch';
+import { isCodeTaken } from '../branch-errors';
 import { BRANCH_LIMITS, BranchForm, CODE_PATTERN } from '../branches.models';
 import { BranchShop } from '../components/branch-shop/branch-shop';
 import { ReceiptPreview } from '../components/receipt-preview/receipt-preview';
@@ -62,6 +70,11 @@ const EMPTY_BRANCH: BranchForm = {
 })
 export class BranchFormPage {
   protected readonly session = inject(AppSession);
+  private readonly branchesApi = inject(BranchesService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly limits = BRANCH_LIMITS;
 
   /** Set when editing (/branches/:id/edit). */
@@ -82,7 +95,6 @@ export class BranchFormPage {
     maxLength(f.receiptHeader, BRANCH_LIMITS.receiptHeader);
   });
 
-  // ---------- Set by your logic ----------
   protected readonly status = signal<'idle' | 'saving' | 'failed'>('idle');
   /** The server said this branch code is already used. */
   protected readonly codeTaken = signal(false);
@@ -118,9 +130,19 @@ export class BranchFormPage {
     const page = this.branchId ? 'pages.editBranch' : 'pages.addBranch';
     shell.setPage({ key: page }, [{ key: 'nav.branches', link: '/branches' }, { key: page }]);
 
-    // TODO(you): when editing (this.branchId is set), load the branch and fill the form:
-    //  this.model.set({ nameEn, nameAr, code, city, address, phone, receiptHeader, isMain, allowNegativeStock })
-    //  When adding the very first branch, you may want isMain: true.
+    // Editing: fill the form with the saved branch.
+    if (this.branchId) {
+      this.branchesApi
+        .getById(this.branchId)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (dto) => this.model.set(toBranchForm(toBranch(dto))),
+          error: () => {
+            this.toast.error(this.t('form.errors.loadFailed'));
+            void this.router.navigateByUrl('/branches');
+          },
+        });
+    }
   }
 
   protected async onSubmit(event: Event): Promise<void> {
@@ -135,12 +157,40 @@ export class BranchFormPage {
     }
 
     await submit(this.branchForm, async () => {
-      // TODO(you): create (or update, if this.branchId) the branch with this.model().
-      //  - before the request: this.status.set('saving')
-      //  - success: toast "Branch saved" ({{name}} is ready…) with an "Add a terminal" action,
-      //             then go to /branches/<id>
-      //  - code already used: this.status.set('idle'); this.codeTaken.set(true)
-      //  - other failure: this.status.set('failed')
+      this.status.set('saving');
+      const form = this.model();
+      const request = toSaveBranchRequest(form);
+      const request$ = this.branchId
+        ? this.branchesApi.update(this.branchId, request)
+        : this.branchesApi.create(request);
+
+      request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (id) => this.saved(id, form.nameEn.trim()),
+        error: (error) => {
+          // A used code is a field problem; anything else (limit reached, network) is the banner.
+          const taken = isCodeTaken(error);
+          this.codeTaken.set(taken);
+          this.status.set(taken ? 'idle' : 'failed');
+        },
+      });
     });
+  }
+
+  private saved(id: string, name: string): void {
+    this.session.loadBranches();
+    if (this.branchId) {
+      this.toast.success(this.t('details.savedTitle'));
+    } else {
+      this.toast.success(this.t('details.savedTitle'), {
+        body: this.t('details.savedText', { name }),
+        action: this.t('details.addTerminal'),
+        onAction: () => void this.router.navigate(['/branches', id], { queryParams: { tab: 'terminals' } }),
+      });
+    }
+    void this.router.navigate(['/branches', id]);
+  }
+
+  private t(key: string, params?: Record<string, unknown>): string {
+    return this.transloco.translate('branches.' + key, params);
   }
 }

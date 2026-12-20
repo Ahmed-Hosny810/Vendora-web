@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import {
@@ -9,10 +10,15 @@ import {
   LucideSearch,
   LucideTriangleAlert,
 } from '@lucide/angular';
+import { forkJoin } from 'rxjs';
 
+import { BranchesService } from '../../../core/services/branch/branches/branches.service';
+import { TenantsService } from '../../../core/services/tenant/tenants/tenants.service';
 import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { PageHead } from '../../../shared/components/app';
 import { VdButton } from '../../../shared/components/ui';
+import { toBranch } from '../../../shared/mappers/branch';
+import { currentSubscription } from '../../../shared/mappers/billing';
 import { Branch } from '../branches.models';
 import { BranchShop } from '../components/branch-shop/branch-shop';
 
@@ -47,11 +53,35 @@ type StatusFilter = 'all' | 'active' | 'inactive';
   providers: [provideTranslocoScope('branches')],
 })
 export class BranchesListPage {
-  // ---------- Set by your logic ----------
-  protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
-  protected readonly branches = signal<Branch[]>([]);
+  private readonly branchesApi = inject(BranchesService);
+  private readonly tenants = inject(TenantsService);
+
+  /** Branches, and the business with its plan and usage (for the limit). Loaded together. */
+  private readonly data = rxResource({
+    stream: () =>
+      forkJoin({
+        branches: this.branchesApi.list(),
+        tenant: this.tenants.getCurrent({ tenantSubscription: true, tenantUsageCounters: true }),
+      }),
+  });
+
+  protected readonly status = computed<'loading' | 'ready' | 'error'>(() =>
+    this.data.isLoading() ? 'loading' : this.data.error() ? 'error' : 'ready',
+  );
+  protected readonly branches = computed(() =>
+    this.data.hasValue() ? this.data.value().branches.map(toBranch) : [],
+  );
+
   /** Branches allowed by the plan, or null when there's no limit. */
-  protected readonly planLimit = signal<number | null>(null);
+  protected readonly planLimit = computed(() => {
+    if (!this.data.hasValue()) return null;
+    return currentSubscription(this.data.value().tenant)?.branchLimit ?? null;
+  });
+
+  /** Branches created so far. An inactive branch still counts: the plan counts every branch made. */
+  private readonly branchesUsed = computed(
+    () => this.data.hasValue() ? (this.data.value().tenant.tenantUsageCounters?.branchCount ?? 0) : 0,
+  );
 
   // ---------- Search and filter (on the loaded list) ----------
   protected readonly query = signal('');
@@ -77,10 +107,9 @@ export class BranchesListPage {
       .sort((a, b) => Number(b.isMain) - Number(a.isMain) || a.nameEn.localeCompare(b.nameEn));
   });
 
-  /** Active branches count toward the plan. TODO(you): confirm with the API. */
   protected readonly limitReached = computed(() => {
     const limit = this.planLimit();
-    return limit !== null && this.counts().active >= limit;
+    return limit !== null && this.branchesUsed() >= limit;
   });
 
   constructor() {
@@ -89,9 +118,6 @@ export class BranchesListPage {
   }
 
   protected load(): void {
-    // TODO(you): load the branches (and the plan's branch limit).
-    //  - before the request: this.status.set('loading')
-    //  - success: this.branches.set(list); this.planLimit.set(limit); this.status.set('ready')
-    //  - failure: this.status.set('error')
+    this.data.reload();
   }
 }
