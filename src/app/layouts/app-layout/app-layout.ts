@@ -55,8 +55,8 @@ export class AppLayout {
       )
       .subscribe(() => this.shell.navOpen.set(false));
 
-    // The branch switcher in the top bar.
-    this.session.loadBranches();
+    // The branch switcher and the setup checklist.
+    this.session.reloadWorkspace();
 
     // While the drawer is open, the page behind it doesn't scroll.
     const body = inject(DOCUMENT).body;

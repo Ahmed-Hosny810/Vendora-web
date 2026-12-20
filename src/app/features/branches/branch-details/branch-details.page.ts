@@ -143,7 +143,7 @@ export class BranchDetailsPage {
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.data.reload();
-        this.session.loadBranches();
+        this.session.reloadWorkspace();
         this.toast.success(this.t('details.changed'));
       },
       error: () => this.toast.error(this.t('details.actionFailed')),
@@ -183,6 +183,7 @@ export class BranchDetailsPage {
         : await firstValueFrom(this.terminalsApi.create(value.branchId, request));
       this.newTerminalId.set(id);
       this.data.reload();
+      this.session.reloadWorkspace();
       this.toast.success(this.t('details.terminalSaved'));
       return 'saved';
     } catch (error) {

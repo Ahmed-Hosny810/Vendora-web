@@ -177,7 +177,7 @@ export class BranchFormPage {
   }
 
   private saved(id: string, name: string): void {
-    this.session.loadBranches();
+    this.session.reloadWorkspace();
     if (this.branchId) {
       this.toast.success(this.t('details.savedTitle'));
     } else {

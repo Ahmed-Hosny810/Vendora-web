@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { forkJoin, map, of, switchMap } from 'rxjs';
 
 import { isManagerRole, Role, ROLES } from '../models';
 import {
@@ -10,7 +11,9 @@ import {
   SetupTask,
 } from './session.models';
 import { BranchesService } from '../services/branch/branches/branches.service';
+import { PosTerminalsService } from '../services/branch/pos-terminals/pos-terminals.service';
 import { TokenStoreService } from '../services/identity/token-store/token-store.service';
+import { TenantsService } from '../services/tenant/tenants/tenants.service';
 
 /**
  * Who is signed in and what they're working on: shared by the app shell
@@ -27,6 +30,9 @@ const ROLE_PRIORITY: Role[] = [ROLES.owner, ROLES.admin, ROLES.inventoryStaff, R
 export class AppSession {
   private readonly tokenService = inject(TokenStoreService);
   private readonly branchesApi = inject(BranchesService);
+  private readonly terminalsApi = inject(PosTerminalsService);
+  private readonly tenants = inject(TenantsService);
+
   readonly user = computed<SessionUser | null>(() => {
     const claims = this.tokenService.claims();
     if (!claims) return null;
@@ -47,23 +53,56 @@ export class AppSession {
   );
 
   /**
-   * Loads the branch list for the switcher (owners and admins; other roles can't read it yet).
-   * Call it again after a branch is added, renamed, activated or deactivated. Keeps the chosen
-   * branch while it is still active; otherwise picks the main branch, then the first one.
+   * Loads what the shell shows about the business: the branch switcher and the setup checklist
+   * (owners and admins; other roles can't read this data yet). Call it again after anything
+   * that changes it: a branch or terminal added, renamed, activated, deactivated.
+   *
+   * Switcher: active branches; keeps the chosen branch while it is still active, otherwise the
+   * main branch, then the first one.
+   * Setup: only the tasks the backend can tell today are ticked (branch, terminal, products,
+   * employees); the rest stay open until their services exist.
    */
-  loadBranches(): void {
+  reloadWorkspace(): void {
     if (!this.isManager()) return;
-    this.branchesApi.list().subscribe({
-      next: (list) => {
-        const active = list.filter((b) => b.status === 'Active');
-        this.branches.set(active.map((b) => ({ id: b.id, name: b.nameEn })));
-        if (!active.some((b) => b.id === this.branchId())) {
-          this.branchId.set((active.find((b) => b.isMain) ?? active[0])?.id ?? null);
-        }
-      },
-      // The switcher keeps what it had; the next load tries again.
-      error: () => undefined,
-    });
+
+    forkJoin({
+      branches: this.branchesApi.list(),
+      tenant: this.tenants.getCurrent({ tenantUsageCounters: true }),
+    })
+      .pipe(
+        switchMap(({ branches, tenant }) => {
+          const active = branches.filter((b) => b.status === 'Active');
+          const terminals$ = active.length
+            ? forkJoin(active.map((b) => this.terminalsApi.listByBranch(b.id)))
+            : of([]);
+          return terminals$.pipe(
+            map((lists) => ({
+              branches,
+              active,
+              tenant,
+              hasTerminal: lists.some((l) => l.length),
+            })),
+          );
+        }),
+      )
+      .subscribe({
+        next: ({ branches, active, tenant, hasTerminal }) => {
+          this.branches.set(active.map((b) => ({ id: b.id, name: b.nameEn })));
+          if (!active.some((b) => b.id === this.branchId())) {
+            this.branchId.set((active.find((b) => b.isMain) ?? active[0])?.id ?? null);
+          }
+
+          const usage = tenant.tenantUsageCounters;
+          const done = new Set<SetupTask>();
+          if (branches.length > 0) done.add('branch');
+          if (hasTerminal) done.add('terminal');
+          if (usage && usage.productCount > 0) done.add('products');
+          if (usage && usage.cashierCount > 0) done.add('employees');
+          this.setupDone.set(done);
+        },
+        // The shell keeps what it had; the next reload tries again.
+        error: () => undefined,
+      });
   }
 
   readonly notifications = signal<AppNotification[]>([]);
