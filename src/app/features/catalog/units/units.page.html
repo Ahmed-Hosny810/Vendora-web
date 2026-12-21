@@ -39,6 +39,9 @@
                   <tr [class.is-new]="u.id === newId()">
                     <td>
                       <b>{{ u.name }}</b>
+                      @if (u.isGlobal) {
+                        <span class="vd-badge vd-badge--pill">{{ t('units.builtIn') }}</span>
+                      }
                     </td>
                     <td class="mono">
                       <bdi>{{ u.symbol }}</bdi>
@@ -47,15 +50,17 @@
                       {{ u.allowFractions ? t('units.fractionsAllowed') : t('units.wholeNumbers') }}
                     </td>
                     <td class="actions">
-                      <button
-                        vdButton="ghost"
-                        size="sm"
-                        type="button"
-                        [attr.aria-label]="t('editLabel', { name: u.name })"
-                        (click)="open(u)"
-                      >
-                        <svg lucidePencil aria-hidden="true"></svg>{{ t('edit') }}
-                      </button>
+                      @if (!u.isGlobal) {
+                        <button
+                          vdButton="ghost"
+                          size="sm"
+                          type="button"
+                          [attr.aria-label]="t('editLabel', { name: u.name })"
+                          (click)="open(u)"
+                        >
+                          <svg lucidePencil aria-hidden="true"></svg>{{ t('edit') }}
+                        </button>
+                      }
                     </td>
                   </tr>
                 }

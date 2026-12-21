@@ -8,6 +8,8 @@ export interface Category {
   sortOrder: number;
   /** Shown on the POS and in product lists. */
   visible: boolean;
+  /** An inactive category is switched off (separate from hidden). */
+  active: boolean;
 }
 
 /** What the category drawer edits. parentId '' = top level. */
@@ -26,9 +28,11 @@ export interface Unit {
   symbol: string;
   /** Quantities like 0.5 kg are allowed. */
   allowFractions: boolean;
+  /** A built-in unit shared by every business: it cannot be changed. */
+  isGlobal: boolean;
 }
 
-export type UnitForm = Omit<Unit, 'id'>;
+export type UnitForm = Pick<Unit, 'name' | 'symbol' | 'allowFractions'>;
 
 export interface TaxRate {
   id: string;
@@ -38,9 +42,11 @@ export interface TaxRate {
   rate: number;
   /** New products start with this rate. Only one rate is the default. */
   isDefault: boolean;
+  /** An inactive rate can't be picked for new products. */
+  active: boolean;
 }
 
-export type TaxRateForm = Omit<TaxRate, 'id'>;
+export type TaxRateForm = Omit<TaxRate, 'id' | 'active'>;
 
 export const CATALOG_LIMITS = {
   categoryName: 150,

@@ -47,8 +47,21 @@
                       @if (r.isDefault) {
                         <span class="default-tag">{{ t('taxRates.defaultTag') }}</span>
                       }
+                      @if (!r.active) {
+                        <span class="vd-badge vd-badge--pill vd-badge--warning">{{
+                          t('taxRates.inactive')
+                        }}</span>
+                      }
                     </td>
                     <td class="actions">
+                      <button
+                        vdButton="ghost"
+                        size="sm"
+                        type="button"
+                        (click)="toggleActive(r)"
+                      >
+                        {{ r.active ? t('deactivate') : t('activate') }}
+                      </button>
                       <button
                         vdButton="ghost"
                         size="sm"

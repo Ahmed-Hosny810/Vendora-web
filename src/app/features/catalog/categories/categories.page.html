@@ -56,13 +56,27 @@
                     <td>
                       <span
                         class="vd-badge vd-badge--pill vd-badge--dot"
-                        [class.vd-badge--success]="c.visible"
-                        [class.vd-badge--warning]="!c.visible"
+                        [class.vd-badge--success]="c.active && c.visible"
+                        [class.vd-badge--warning]="!c.active || !c.visible"
                       >
-                        {{ c.visible ? t('categories.visible') : t('categories.hidden') }}
+                        {{
+                          !c.active
+                            ? t('categories.inactive')
+                            : c.visible
+                              ? t('categories.visible')
+                              : t('categories.hidden')
+                        }}
                       </span>
                     </td>
                     <td class="actions">
+                      <button
+                        vdButton="ghost"
+                        size="sm"
+                        type="button"
+                        (click)="toggleActive(c)"
+                      >
+                        {{ c.active ? t('deactivate') : t('activate') }}
+                      </button>
                       <button
                         vdButton="ghost"
                         size="sm"

@@ -2,16 +2,24 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   Injector,
   signal,
 } from '@angular/core';
-import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { provideTranslocoScope, TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LucidePencil, LucidePercent, LucidePlus } from '@lucide/angular';
+import { firstValueFrom, Observable } from 'rxjs';
+
+import { TaxRatesService } from '../../../core/services/catalog/tax-rates/tax-rates.service';
+import { AppSession } from '../../../core/session';
 
 import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { LoadError, PageHead, SkeletonRows } from '../../../shared/components/app';
-import { injectDrawer, VdButton } from '../../../shared/components/ui';
+import { injectDrawer, ToastService, VdButton } from '../../../shared/components/ui';
+import { toTaxRate, toTaxRateRequest } from '../../../shared/mappers/catalog';
+import { isDuplicate } from '../catalog-errors';
 import { CatalogSaveResult, TaxRate, TaxRateForm } from '../catalog.models';
 import { CatalogTabs } from '../components/catalog-tabs/catalog-tabs';
 import { TaxRateDrawer, TaxRateDrawerData } from '../components/tax-rate-drawer/tax-rate-drawer';
@@ -43,10 +51,22 @@ export class TaxRatesPage {
   private readonly injector = inject(Injector);
   private readonly openDrawer = injectDrawer();
 
-  // ---------- Set by your logic ----------
-  protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
-  protected readonly taxRates = signal<TaxRate[]>([]);
-  /** The rate saved last: its row flashes once. */
+  private readonly api = inject(TaxRatesService);
+  private readonly session = inject(AppSession);
+  private readonly toast = inject(ToastService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly data = rxResource({ stream: () => this.api.list() });
+
+  /** "ready" whenever there is data, so a refresh after a change doesn't flash the skeleton. */
+  protected readonly status = computed<'loading' | 'ready' | 'error'>(() =>
+    this.data.hasValue() ? 'ready' : this.data.error() ? 'error' : 'loading',
+  );
+  protected readonly taxRates = computed(() =>
+    this.data.hasValue() ? this.data.value().map(toTaxRate) : [],
+  );
+  /** The one saved last: its row flashes once. */
   protected readonly newId = signal<string | null>(null);
 
   /** Default first, then highest rate first. */
@@ -65,10 +85,7 @@ export class TaxRatesPage {
   }
 
   protected load(): void {
-    // TODO(you): load the tax rates.
-    //  - before: this.status.set('loading')
-    //  - success: this.taxRates.set(list); this.status.set('ready')
-    //  - failure: this.status.set('error')
+    this.data.reload();
   }
 
   /** "14.00%" */
@@ -92,13 +109,39 @@ export class TaxRatesPage {
 
   /** Called by the drawer's Save. Return what happened; the drawer shows it. */
   protected async save(value: TaxRateForm, existing?: TaxRate): Promise<CatalogSaveResult> {
-    // TODO(you): create (or update `existing`) the tax rate.
-    //  If value.isDefault, the API makes the others non-default: reload or update the list.
-    //  - success: update this.taxRates; this.newId.set(id); toast "Tax rate saved"; return 'saved'
-    //  - name already used: return 'duplicate'
-    //  - other failure: return 'failed'
-    void value;
-    void existing;
-    return 'failed';
+    const request = toTaxRateRequest(value);
+    try {
+      const id = existing
+        ? await firstValueFrom(this.api.update(existing.id, request))
+        : await firstValueFrom(this.api.create(request));
+      this.newId.set(id);
+      // Saving a default rate unmarks the old one on the server: reload to show both changes.
+      this.data.reload();
+      this.session.reloadWorkspace();
+      this.toast.success(this.t('taxRates.saved'));
+      return 'saved';
+    } catch (error) {
+      return isDuplicate(error) ? 'duplicate' : 'failed';
+    }
+  }
+
+  protected toggleActive(rate: TaxRate): void {
+    this.change(rate.active ? this.api.deactivate(rate.id) : this.api.activate(rate.id));
+  }
+
+  /** Runs a change on one row, then refreshes the list and the setup checklist. */
+  private change(request$: Observable<unknown>): void {
+    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.data.reload();
+        this.session.reloadWorkspace();
+        this.toast.success(this.t('changed'));
+      },
+      error: () => this.toast.error(this.t('actionFailed')),
+    });
+  }
+
+  private t(key: string): string {
+    return this.transloco.translate('catalog.' + key);
   }
 }

@@ -2,16 +2,25 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   Injector,
   signal,
 } from '@angular/core';
-import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { provideTranslocoScope, TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LucideFolder, LucidePencil, LucidePlus } from '@lucide/angular';
+import { firstValueFrom, Observable } from 'rxjs';
+
+import { CategoriesService } from '../../../core/services/catalog/categories/categories.service';
+import { AppSession } from '../../../core/session';
 
 import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { LoadError, PageHead, SkeletonRows } from '../../../shared/components/app';
-import { injectDrawer, VdButton } from '../../../shared/components/ui';
+import { injectDrawer, ToastService, VdButton } from '../../../shared/components/ui';
+import { toCategory, toCategoryRequest } from '../../../shared/mappers/catalog';
+import { isDuplicate } from '../catalog-errors';
 import { CatalogSaveResult, Category, CategoryForm } from '../catalog.models';
 import { CatalogTabs } from '../components/catalog-tabs/catalog-tabs';
 import {
@@ -47,10 +56,23 @@ export class CategoriesPage {
   private readonly injector = inject(Injector);
   private readonly openDrawer = injectDrawer();
 
-  // ---------- Set by your logic ----------
-  protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
-  protected readonly categories = signal<Category[]>([]);
-  /** The category saved last: its row flashes once. */
+  private readonly api = inject(CategoriesService);
+  private readonly session = inject(AppSession);
+  private readonly toast = inject(ToastService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly data = rxResource({ stream: () => this.api.listAll() });
+
+  /** "ready" whenever there is data, so a refresh after a change doesn't flash the skeleton. */
+  protected readonly status = computed<'loading' | 'ready' | 'error'>(() =>
+    this.data.hasValue() ? 'ready' : this.data.error() ? 'error' : 'loading',
+  );
+  protected readonly categories = computed(() =>
+    this.data.hasValue() ? this.data.value().map(toCategory) : [],
+  );
+  /** The one saved last: its row flashes once. */
   protected readonly newId = signal<string | null>(null);
 
   /**
@@ -91,10 +113,7 @@ export class CategoriesPage {
   }
 
   protected load(): void {
-    // TODO(you): load the categories.
-    //  - before: this.status.set('loading')
-    //  - success: this.categories.set(list); this.status.set('ready')
-    //  - failure: this.status.set('error')
+    this.data.reload();
   }
 
   protected open(category?: Category): void {
@@ -110,20 +129,45 @@ export class CategoriesPage {
       injector: this.injector,
     }).closed.subscribe((result) => {
       if (result?.addProduct) {
-        // TODO(you): go to Add product with this category picked:
-        //  this.router.navigate(['/products/new'], { queryParams: { category: <new id> } })
+        void this.router.navigate(['/products/new'], { queryParams: { category: this.newId() } });
       }
     });
   }
 
   /** Called by the drawer's Save. Return what happened; the drawer shows it. */
   protected async save(value: CategoryForm, existing?: Category): Promise<CatalogSaveResult> {
-    // TODO(you): create (or update `existing`) the category. parentId '' means none (send null).
-    //  - success: update this.categories; this.newId.set(id); toast "Category saved"; return 'saved'
-    //  - name already used: return 'duplicate'
-    //  - other failure: return 'failed'
-    void value;
-    void existing;
-    return 'failed';
+    const request = toCategoryRequest(value);
+    try {
+      const id = existing
+        ? await firstValueFrom(this.api.update(existing.id, request))
+        : await firstValueFrom(this.api.create(request));
+      this.newId.set(id);
+      this.data.reload();
+      this.session.reloadWorkspace();
+      this.toast.success(this.t('categories.saved'));
+      return 'saved';
+    } catch (error) {
+      return isDuplicate(error) ? 'duplicate' : 'failed';
+    }
+  }
+
+  protected toggleActive(category: Category): void {
+    this.change(category.active ? this.api.deactivate(category.id) : this.api.activate(category.id));
+  }
+
+  /** Runs a change on one row, then refreshes the list and the setup checklist. */
+  private change(request$: Observable<unknown>): void {
+    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.data.reload();
+        this.session.reloadWorkspace();
+        this.toast.success(this.t('changed'));
+      },
+      error: () => this.toast.error(this.t('actionFailed')),
+    });
+  }
+
+  private t(key: string): string {
+    return this.transloco.translate('catalog.' + key);
   }
 }

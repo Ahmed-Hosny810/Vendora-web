@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { forkJoin, map, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { isManagerRole, Role, ROLES } from '../models';
 import {
@@ -11,6 +11,8 @@ import {
   SetupTask,
 } from './session.models';
 import { BranchesService } from '../services/branch/branches/branches.service';
+import { CategoriesService } from '../services/catalog/categories/categories.service';
+import { TaxRatesService } from '../services/catalog/tax-rates/tax-rates.service';
 import { PosTerminalsService } from '../services/branch/pos-terminals/pos-terminals.service';
 import { TokenStoreService } from '../services/identity/token-store/token-store.service';
 import { TenantsService } from '../services/tenant/tenants/tenants.service';
@@ -32,6 +34,8 @@ export class AppSession {
   private readonly branchesApi = inject(BranchesService);
   private readonly terminalsApi = inject(PosTerminalsService);
   private readonly tenants = inject(TenantsService);
+  private readonly categoriesApi = inject(CategoriesService);
+  private readonly taxRatesApi = inject(TaxRatesService);
 
   readonly user = computed<SessionUser | null>(() => {
     const claims = this.tokenService.claims();
@@ -59,8 +63,8 @@ export class AppSession {
    *
    * Switcher: active branches; keeps the chosen branch while it is still active, otherwise the
    * main branch, then the first one.
-   * Setup: only the tasks the backend can tell today are ticked (branch, terminal, products,
-   * employees); the rest stay open until their services exist.
+   * Setup: only the tasks the backend can tell today are ticked (branch, terminal, catalog,
+   * products, employees); the rest stay open until their services exist.
    */
   reloadWorkspace(): void {
     if (!this.isManager()) return;
@@ -68,9 +72,10 @@ export class AppSession {
     forkJoin({
       branches: this.branchesApi.list(),
       tenant: this.tenants.getCurrent({ tenantUsageCounters: true }),
+      catalogReady: this.isCatalogReady(),
     })
       .pipe(
-        switchMap(({ branches, tenant }) => {
+        switchMap(({ branches, tenant, catalogReady }) => {
           const active = branches.filter((b) => b.status === 'Active');
           const terminals$ = active.length
             ? forkJoin(active.map((b) => this.terminalsApi.listByBranch(b.id)))
@@ -80,13 +85,14 @@ export class AppSession {
               branches,
               active,
               tenant,
+              catalogReady,
               hasTerminal: lists.some((l) => l.length),
             })),
           );
         }),
       )
       .subscribe({
-        next: ({ branches, active, tenant, hasTerminal }) => {
+        next: ({ branches, active, tenant, catalogReady, hasTerminal }) => {
           this.branches.set(active.map((b) => ({ id: b.id, name: b.nameEn })));
           if (!active.some((b) => b.id === this.branchId())) {
             this.branchId.set((active.find((b) => b.isMain) ?? active[0])?.id ?? null);
@@ -96,6 +102,7 @@ export class AppSession {
           const done = new Set<SetupTask>();
           if (branches.length > 0) done.add('branch');
           if (hasTerminal) done.add('terminal');
+          if (catalogReady) done.add('catalog');
           if (usage && usage.productCount > 0) done.add('products');
           if (usage && usage.cashierCount > 0) done.add('employees');
           this.setupDone.set(done);
@@ -103,6 +110,20 @@ export class AppSession {
         // The shell keeps what it had; the next reload tries again.
         error: () => undefined,
       });
+  }
+
+  /**
+   * "Prepare categories, units and tax rates": there is a category and a tax rate. Units are not
+   * checked: the built-in units are always there. A failed call counts as "not yet".
+   */
+  private isCatalogReady() {
+    return forkJoin({
+      categories: this.categoriesApi.search(1, 1),
+      taxRates: this.taxRatesApi.list(),
+    }).pipe(
+      map(({ categories, taxRates }) => categories.totalCount > 0 && taxRates.length > 0),
+      catchError(() => of(false)),
+    );
   }
 
   readonly notifications = signal<AppNotification[]>([]);
