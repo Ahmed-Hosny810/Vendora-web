@@ -31,12 +31,16 @@ export interface ProductForm {
 }
 
 /** A full product, for the details page and for filling the edit form. */
-export interface Product extends ProductForm {
+export interface Product extends Omit<ProductForm, 'costPrice'> {
   id: string;
+  /** null when the user may not see costs. */
+  costPrice: number | null;
   categoryName: string;
   unitName: string;
   taxRateName: string;
   active: boolean;
+  /** The main image, if there is one. */
+  imageId: string | null;
   imageUrl: string | null;
 }
 
@@ -73,13 +77,16 @@ export interface SelectOption {
   label: string;
 }
 
-export const PRODUCT_LIMITS = { name: 200, sku: 100, barcode: 100 } as const;
+export const PRODUCT_LIMITS = { name: 200, sku: 100, barcode: 100, option: 50 } as const;
 
 /** Image types the API accepts. */
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
-/** What saving can come back with. 'duplicate' = SKU or barcode already used. */
-export type ProductSaveResult = 'saved' | 'duplicate' | 'failed';
+/** The API's limit: 5 MB. */
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/** What saving a variant can come back with. */
+export type VariantSaveResult = 'saved' | 'skuTaken' | 'barcodeTaken' | 'failed';
 
 /** "1,450.00" */
 export function formatMoney(value: number): string {

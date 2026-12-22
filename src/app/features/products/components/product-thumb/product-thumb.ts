@@ -21,6 +21,7 @@ import { LucideShoppingBag } from '@lucide/angular';
   styles: `
     :host {
       display: grid;
+      grid-template: 100% / 100%;
       flex: none;
       place-items: center;
       width: 44px;
@@ -42,7 +43,7 @@ import { LucideShoppingBag } from '@lucide/angular';
     img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
     }
     svg {
       width: 18px;

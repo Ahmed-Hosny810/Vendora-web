@@ -13,16 +13,16 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { LucideCheck, LucideCircleExclamationPoint, LucideX } from '@lucide/angular';
 
 import { VdButton, VdDialogTitle, VdIconButton } from '../../../../shared/components/ui';
-import { PRODUCT_LIMITS, ProductSaveResult, Variant, VariantForm } from '../../products.models';
+import { PRODUCT_LIMITS, Variant, VariantForm, VariantSaveResult } from '../../products.models';
 
 export interface VariantDrawerData {
   productName: string;
   /** Starting prices for a new variant (the product's). */
   defaults: { price: number; cost: number; sku: string };
-  /** Cost is only shown to owners and managers. */
+  /** Cost is hidden from cashiers. */
   showCost: boolean;
   variant?: Variant;
-  save: (value: VariantForm) => Promise<ProductSaveResult>;
+  save: (value: VariantForm) => Promise<VariantSaveResult>;
 }
 
 /**
@@ -66,18 +66,30 @@ export class VariantDrawer {
   protected readonly variantForm = form(this.model, (f) => {
     validate(f.name, ({ value }) => (value().trim() ? null : { kind: 'required' }));
     maxLength(f.name, PRODUCT_LIMITS.name);
+    maxLength(f.option1Name, PRODUCT_LIMITS.option);
+    maxLength(f.option1Value, PRODUCT_LIMITS.option);
+    maxLength(f.option2Name, PRODUCT_LIMITS.option);
+    maxLength(f.option2Value, PRODUCT_LIMITS.option);
     required(f.price);
     min(f.price, 0);
     required(f.cost);
     min(f.cost, 0);
+    validate(f.price, ({ value, valueOf }) =>
+      value() < valueOf(f.cost) ? { kind: 'belowCost' } : null,
+    );
     maxLength(f.sku, PRODUCT_LIMITS.sku);
     maxLength(f.barcode, PRODUCT_LIMITS.barcode);
   });
 
   protected readonly status = signal<'idle' | 'saving' | 'failed'>('idle');
-  /** SKU or barcode already used. */
-  protected readonly duplicate = signal(false);
+  /** The code another variant already uses. */
+  protected readonly duplicate = signal<'skuTaken' | 'barcodeTaken' | null>(null);
   protected readonly saving = computed(() => this.status() === 'saving');
+
+  /** Error key for the selling price, under products.variant. */
+  protected readonly sellingPriceError = computed(() =>
+    this.variantForm.price().errors()[0]?.kind === 'belowCost' ? 'belowCost' : 'priceError',
+  );
 
   protected invalid(field: 'name' | 'price' | 'cost'): boolean {
     const state = this.variantForm[field]();
@@ -87,7 +99,7 @@ export class VariantDrawer {
   protected async onSubmit(event: Event): Promise<void> {
     event.preventDefault();
     if (this.saving()) return;
-    this.duplicate.set(false);
+    this.duplicate.set(null);
     await submit(this.variantForm, async () => {
       this.status.set('saving');
       const result = await this.data.save(this.model());
@@ -96,7 +108,7 @@ export class VariantDrawer {
         return;
       }
       this.status.set(result === 'failed' ? 'failed' : 'idle');
-      this.duplicate.set(result === 'duplicate');
+      this.duplicate.set(result === 'failed' ? null : result);
     });
   }
 }

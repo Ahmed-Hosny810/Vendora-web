@@ -31,6 +31,8 @@
 
 .img {
   display: grid;
+  // The picture fits the box instead of growing past it.
+  grid-template: 100% / 100%;
   place-items: center;
   height: 84px;
   margin-bottom: 6px;
@@ -43,7 +45,7 @@
   img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
   }
 
   svg {

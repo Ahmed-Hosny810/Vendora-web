@@ -31,6 +31,9 @@
             {{ p.active ? t('active') : t('inactive') }}
           </span>
           <span class="grow"></span>
+          <button vdButton type="button" [loading]="changing()" (click)="toggleActive()">
+            {{ p.active ? t('deactivate') : t('activate') }}
+          </button>
           <a vdButton [routerLink]="['/products', p.id, 'edit']">
             <svg lucidePencil aria-hidden="true"></svg>{{ t('edit') }}
           </a>
@@ -96,10 +99,10 @@
                     <dd class="mono">
                       <bdi>{{ money(p.sellingPrice) }} {{ t('egp') }}</bdi>
                     </dd>
-                    @if (session.isManager()) {
+                    @if (session.canViewCost()) {
                       <dt>{{ t('cost') }}</dt>
                       <dd class="mono">
-                        <bdi>{{ money(p.costPrice) }} {{ t('egp') }}</bdi>
+                        <bdi>{{ p.costPrice === null ? '—' : money(p.costPrice) + ' ' + t('egp') }}</bdi>
                       </dd>
                     }
                     <dt>{{ t('taxRate') }}</dt>
@@ -116,7 +119,7 @@
                     [price]="p.sellingPrice"
                     [sku]="p.sku"
                     [barcode]="p.barcode"
-                    [cost]="session.isManager() ? p.costPrice : null"
+                    [cost]="session.canViewCost() ? p.costPrice : null"
                   />
                 </aside>
               </div>
@@ -164,7 +167,7 @@
                           <th scope="col">{{ t('cols.options') }}</th>
                           <th scope="col">{{ t('cols.sku') }}</th>
                           <th scope="col" class="num">{{ t('cols.price') }}</th>
-                          @if (session.isManager()) {
+                          @if (session.canViewCost()) {
                             <th scope="col" class="num">{{ t('cols.cost') }}</th>
                           }
                           <th scope="col">{{ t('cols.status') }}</th>
@@ -197,7 +200,7 @@
                               <bdi>{{ v.sku || '—' }}</bdi>
                             </td>
                             <td class="num">{{ money(v.price) }}</td>
-                            @if (session.isManager()) {
+                            @if (session.canViewCost()) {
                               <td class="num">{{ v.cost === null ? '—' : money(v.cost) }}</td>
                             }
                             <td>
@@ -218,6 +221,20 @@
                                 (click)="openVariant(v)"
                               >
                                 <svg lucidePencil aria-hidden="true"></svg>{{ t('editShort') }}
+                              </button>
+                              <button
+                                vdButton="ghost"
+                                size="sm"
+                                type="button"
+                                [disabled]="changing()"
+                                [attr.aria-label]="
+                                  t(v.active ? 'deactivateLabel' : 'activateLabel', {
+                                    name: v.name,
+                                  })
+                                "
+                                (click)="toggleVariant(v)"
+                              >
+                                {{ v.active ? t('deactivate') : t('activate') }}
                               </button>
                             </td>
                           </tr>

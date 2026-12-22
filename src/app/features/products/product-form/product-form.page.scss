@@ -26,6 +26,7 @@
 .three {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start; // an error under one field must not stretch the others
   gap: 16px;
 
   &.no-cost {

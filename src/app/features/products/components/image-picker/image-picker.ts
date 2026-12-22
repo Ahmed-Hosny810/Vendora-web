@@ -18,16 +18,17 @@ import {
   LucideTrash2,
 } from '@lucide/angular';
 
-import { IMAGE_TYPES } from '../../products.models';
+import { IMAGE_TYPES, MAX_IMAGE_BYTES } from '../../products.models';
 
 /**
  * The product image box: empty (dashed bag), a picked image (with file
- * name, size, Replace and Remove) or "isn't an image" (red).
+ * name, size, Replace and Remove) or a file it can't use (red): not an
+ * image, or too large.
  * It only previews the file; your page uploads it when the product is saved.
  *
  * @example
  * <app-image-picker [currentUrl]="product.imageUrl" (fileChange)="image.set($event)" />
- *   fileChange: File = a new image picked · null = removed
+ *   fileChange: File = a new image picked · null = removed · undefined = back to unchanged
  */
 @Component({
   selector: 'app-image-picker',
@@ -47,7 +48,7 @@ import { IMAGE_TYPES } from '../../products.models';
 export class ImagePicker {
   /** The saved image, when editing a product that has one. */
   readonly currentUrl = input<string | null>(null);
-  readonly fileChange = output<File | null>();
+  readonly fileChange = output<File | null | undefined>();
 
   protected readonly accept = IMAGE_TYPES.join(',');
 
@@ -55,8 +56,8 @@ export class ImagePicker {
   protected readonly picked = signal<{ url: string; name: string; size: string } | null>(null);
   /** The saved image was removed with Remove. */
   protected readonly removed = signal(false);
-  /** Name of a file that wasn't an image. */
-  protected readonly badFile = signal<string | null>(null);
+  /** A file that can't be used, and why (key under products.image). */
+  protected readonly badFile = signal<{ name: string; reason: 'notImage' | 'tooLarge' } | null>(null);
 
   protected readonly imageUrl = computed(
     () => this.picked()?.url ?? (this.removed() ? null : this.currentUrl()),
@@ -72,8 +73,13 @@ export class ImagePicker {
     input.value = ''; // so picking the same file again still fires
     if (!file) return;
 
-    if (!(IMAGE_TYPES as readonly string[]).includes(file.type)) {
-      this.badFile.set(file.name);
+    const isImage = (IMAGE_TYPES as readonly string[]).includes(file.type);
+    if (!isImage || file.size > MAX_IMAGE_BYTES) {
+      this.badFile.set({ name: file.name, reason: isImage ? 'tooLarge' : 'notImage' });
+      // An image picked before this one is dropped too, so what is saved is what is shown.
+      this.revoke();
+      this.picked.set(null);
+      this.fileChange.emit(this.removed() ? null : undefined);
       return;
     }
     this.revoke();

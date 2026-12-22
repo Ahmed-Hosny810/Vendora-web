@@ -125,7 +125,7 @@
         </div>
         @if (invalid('price')) {
           <p class="vd-field__error">
-            <svg lucideCircleExclamationPoint aria-hidden="true"></svg>{{ t('priceError') }}
+            <svg lucideCircleExclamationPoint aria-hidden="true"></svg>{{ t(sellingPriceError()) }}
           </p>
         }
       </div>
@@ -169,8 +169,8 @@
           spellcheck="false"
           [placeholder]="data.defaults.sku ? data.defaults.sku + '-…' : ''"
           [formField]="variantForm.sku"
-          [attr.aria-invalid]="duplicate() ? true : null"
-          [attr.aria-describedby]="duplicate() ? 'v-dup' : null"
+          [attr.aria-invalid]="duplicate() === 'skuTaken' ? true : null"
+          [attr.aria-describedby]="duplicate() === 'skuTaken' ? 'v-dup' : null"
         />
       </div>
       <div class="vd-field">
@@ -185,14 +185,14 @@
           inputmode="numeric"
           spellcheck="false"
           [formField]="variantForm.barcode"
-          [attr.aria-invalid]="duplicate() ? true : null"
-          [attr.aria-describedby]="duplicate() ? 'v-dup' : null"
+          [attr.aria-invalid]="duplicate() === 'barcodeTaken' ? true : null"
+          [attr.aria-describedby]="duplicate() === 'barcodeTaken' ? 'v-dup' : null"
         />
       </div>
     </div>
-    @if (duplicate()) {
+    @if (duplicate(); as taken) {
       <p class="vd-field__error" id="v-dup" role="alert">
-        <svg lucideCircleExclamationPoint aria-hidden="true"></svg>{{ t('duplicate') }}
+        <svg lucideCircleExclamationPoint aria-hidden="true"></svg>{{ t(taken) }}
       </p>
     }
   </fieldset>

@@ -3,10 +3,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   Injector,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   form,
   FormField,
@@ -16,14 +18,29 @@ import {
   submit,
   validate,
 } from '@angular/forms/signals';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { provideTranslocoScope, TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LucideCheck, LucideCircleExclamationPoint, LucideLock, LucidePlus } from '@lucide/angular';
+import { catchError, firstValueFrom, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 
+import { CategoriesService } from '../../../core/services/catalog/categories/categories.service';
+import { ProductImagesService } from '../../../core/services/catalog/product-images/product-images.service';
+import { ProductsService } from '../../../core/services/catalog/products/products.service';
+import { TaxRatesService } from '../../../core/services/catalog/tax-rates/tax-rates.service';
+import { UnitsService } from '../../../core/services/catalog/units/units.service';
+import { TenantsService } from '../../../core/services/tenant/tenants/tenants.service';
 import { AppSession } from '../../../core/session';
 import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { FormSection, PageHead } from '../../../shared/components/app';
-import { VdButton } from '../../../shared/components/ui';
+import { ToastService, VdButton } from '../../../shared/components/ui';
+import { toCategoryRequest } from '../../../shared/mappers/catalog';
+import {
+  taxRateLabel,
+  toProduct,
+  toProductForm,
+  toProductRequest,
+} from '../../../shared/mappers/product';
+import { isDuplicate } from '../../catalog/catalog-errors';
 import { ImagePicker } from '../components/image-picker/image-picker';
 import { ProductCardPreview } from '../components/product-card-preview/product-card-preview';
 import {
@@ -32,6 +49,7 @@ import {
   QuickCategoryDialog,
 } from '../components/quick-category-dialog/quick-category-dialog';
 import { ShelfTag } from '../components/shelf-tag/shelf-tag';
+import { duplicateField, isProductLimitReached } from '../product-errors';
 import { PRODUCT_LIMITS, ProductForm, SelectOption } from '../products.models';
 
 const EMPTY_PRODUCT: ProductForm = {
@@ -53,7 +71,7 @@ type FieldKey = 'nameEn' | 'categoryId' | 'unitId' | 'taxRateId' | 'costPrice' |
 /**
  * Add a product (/products/new) or edit one (/products/:id/edit).
  * Five numbered sections; beside them, a swinging shelf tag and the POS card,
- * both live. Cost and margin are shown to owners and managers only.
+ * both live. Cost and margin are hidden from cashiers.
  */
 @Component({
   selector: 'app-product-form-page',
@@ -84,10 +102,25 @@ export class ProductFormPage {
   protected readonly session = inject(AppSession);
   protected readonly limits = PRODUCT_LIMITS;
 
-  /** Set when editing (/products/:id/edit). */
-  protected readonly productId = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  private readonly productsApi = inject(ProductsService);
+  private readonly imagesApi = inject(ProductImagesService);
+  private readonly categoriesApi = inject(CategoriesService);
+  private readonly unitsApi = inject(UnitsService);
+  private readonly taxRatesApi = inject(TaxRatesService);
+  private readonly tenants = inject(TenantsService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  // ---------- Set by your logic ----------
+  private readonly route = inject(ActivatedRoute).snapshot;
+  /** Set when editing (/products/:id/edit). */
+  protected readonly productId = this.route.paramMap.get('id');
+
+  /** The selects' options (and the product, when editing) are still loading. */
+  protected readonly loading = signal(true);
+  /** A category made in the "New category" dialog goes last on the POS. */
+  private nextSortOrder = 0;
   protected readonly categories = signal<SelectOption[]>([]);
   protected readonly units = signal<SelectOption[]>([]);
   /** Label like "Standard (14%)". */
@@ -96,9 +129,10 @@ export class ProductFormPage {
   protected readonly businessTracksInventory = signal(true);
   /** The saved image when editing. */
   protected readonly currentImageUrl = signal<string | null>(null);
-  protected readonly status = signal<'idle' | 'saving' | 'failed'>('idle');
-  /** The SKU or barcode is already used by another product. */
-  protected readonly duplicate = signal(false);
+  private currentImageId: string | null = null;
+  protected readonly status = signal<'idle' | 'saving' | 'failed' | 'limit'>('idle');
+  /** The field another product already uses. */
+  protected readonly duplicate = signal<'sku' | 'barcode' | null>(null);
 
   /** The picked image: File = new, null = removed, undefined = unchanged. */
   protected readonly imageFile = signal<File | null | undefined>(undefined);
@@ -120,6 +154,9 @@ export class ProductFormPage {
     min(f.sellingPrice, 0);
     required(f.costPrice);
     min(f.costPrice, 0);
+    validate(f.sellingPrice, ({ value, valueOf }) =>
+      value() < valueOf(f.costPrice) ? { kind: 'belowCost' } : null,
+    );
   });
 
   protected readonly saving = computed(() => this.status() === 'saving');
@@ -136,11 +173,16 @@ export class ProductFormPage {
       'taxRateId',
     ];
     return keys.filter((key) => {
-      if (key === 'costPrice' && !this.session.isManager()) return false;
+      if (key === 'costPrice' && !this.session.canViewCost()) return false;
       const field = this.productForm[key]();
       return field.touched() && field.invalid();
     });
   });
+
+  /** Error key for the selling price, under products.form.errors. */
+  protected readonly sellingPriceError = computed(() =>
+    this.productForm.sellingPrice().errors()[0]?.kind === 'belowCost' ? 'belowCost' : 'price',
+  );
 
   protected readonly categoryName = computed(
     () => this.categories().find((c) => c.id === this.model().categoryId)?.label ?? '',
@@ -153,18 +195,76 @@ export class ProductFormPage {
       { key: page },
     ]);
 
-    // TODO(you): load the categories, units and tax rates for the selects
-    //  (preselect the default tax rate and, for a new product,
-    //   trackInventory = whether the business tracks inventory).
-    //  When editing, load the product: this.model.set({...}); this.currentImageUrl.set(url)
-    //  From "Save and add product" on Categories, ?category=<id> can preselect the category.
+    this.load();
+  }
+
+  /** The selects offer only active categories and tax rates: the server refuses the others. */
+  private load(): void {
+    forkJoin({
+      categories: this.categoriesApi.listAll(),
+      units: this.unitsApi.listAll(),
+      taxRates: this.taxRatesApi.list(),
+      product: this.productId ? this.productsApi.getById(this.productId) : of(null),
+      // Only sets where the Track inventory switch starts, so the form works without it.
+      tenant: this.tenants.getCurrent().pipe(catchError(() => of(null))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ categories, units, taxRates, product, tenant }) => {
+          const activeRates = taxRates.filter((r) => r.isActive);
+          this.categories.set(
+            categories
+              .filter((c) => c.status === 'Active')
+              .map((c) => ({ id: c.id, label: c.nameEn })),
+          );
+          this.units.set(units.map((u) => ({ id: u.id, label: `${u.name} (${u.symbol})` })));
+          this.taxRates.set(
+            activeRates.map((r) => ({ id: r.id, label: taxRateLabel(r.name, r.rate) })),
+          );
+          this.nextSortOrder = Math.max(-1, ...categories.map((c) => c.sortOrder)) + 1;
+
+          const tracks = tenant ? tenant.inventoryMode === 'TrackStock' : true;
+          this.businessTracksInventory.set(tracks);
+
+          if (product) {
+            const saved = toProduct(product);
+            this.fill(toProductForm(saved));
+            this.currentImageUrl.set(saved.imageUrl);
+            this.currentImageId = saved.imageId;
+          } else {
+            this.fill({
+              ...EMPTY_PRODUCT,
+              // From "Save and add product" on Categories.
+              categoryId: this.route.queryParamMap.get('category') ?? '',
+              taxRateId: activeRates.find((r) => r.isDefault)?.id ?? '',
+              trackInventory: tracks,
+            });
+          }
+          this.loading.set(false);
+        },
+        error: () => {
+          this.toast.error(this.t('errors.loadFailed'));
+          void this.router.navigateByUrl('/products');
+        },
+      });
+  }
+
+  /** A category or tax rate that is no longer offered is left empty, so the user picks another. */
+  private fill(value: ProductForm): void {
+    const offered = (options: SelectOption[], id: string) =>
+      options.some((o) => o.id === id) ? id : '';
+    this.model.set({
+      ...value,
+      categoryId: offered(this.categories(), value.categoryId),
+      taxRateId: offered(this.taxRates(), value.taxRateId),
+    });
   }
 
   protected hasError(key: FieldKey): boolean {
     return this.errors().includes(key);
   }
 
-  protected onImage(file: File | null): void {
+  protected onImage(file: File | null | undefined): void {
     const old = this.imagePreview();
     if (old) URL.revokeObjectURL(old);
     this.imageFile.set(file);
@@ -194,25 +294,58 @@ export class ProductFormPage {
 
   /** Called by the "New category" dialog. Resolve with the new id, 'duplicate' or 'failed'. */
   protected async createCategory(value: QuickCategory): Promise<string | 'duplicate' | 'failed'> {
-    // TODO(you): create the category (parentId '' = none), add it to this.categories,
-    //  and return its id. Name already used: 'duplicate'. Other failure: 'failed'.
-    void value;
-    return 'failed';
+    try {
+      const id = await firstValueFrom(
+        this.categoriesApi.create(
+          toCategoryRequest({ ...value, sortOrder: this.nextSortOrder, visible: true }),
+        ),
+      );
+      this.nextSortOrder++;
+      this.categories.update((list) => [...list, { id, label: value.nameEn.trim() }]);
+      this.session.reloadWorkspace();
+      return id;
+    } catch (error) {
+      return isDuplicate(error) ? 'duplicate' : 'failed';
+    }
   }
 
   protected async onSubmit(event: Event): Promise<void> {
     event.preventDefault();
     if (this.saving()) return;
     this.tried.set(true);
-    this.duplicate.set(false);
+    this.duplicate.set(null);
 
     await submit(this.productForm, async () => {
-      // TODO(you): create (or update, if this.productId) the product with this.model(),
-      //  then upload this.imageFile() if it's a File (or delete the image if it's null).
-      //  - before: this.status.set('saving')
-      //  - success: toast "Product saved", go to /products/<id>
-      //  - SKU or barcode already used: this.status.set('idle'); this.duplicate.set(true)
-      //  - other failure: this.status.set('failed')
+      this.status.set('saving');
+      const request = toProductRequest(this.model());
+      const request$ = this.productId
+        ? this.productsApi.update(this.productId, request)
+        : this.productsApi.create(request);
+
+      // The image needs the product's id, so it goes second. If it fails the product is still saved.
+      const save$ = request$.pipe(
+        switchMap((id) =>
+          this.saveImage(id).pipe(
+            map(() => ({ id, imageSaved: true })),
+            catchError(() => of({ id, imageSaved: false })),
+          ),
+        ),
+      );
+
+      save$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: ({ id, imageSaved }) => this.saved(id, imageSaved),
+        error: (error) => {
+          // A used code is a field problem; the plan limit and other failures are the banner.
+          const field = duplicateField(error);
+          this.duplicate.set(field);
+          this.status.set(field ? 'idle' : isProductLimitReached(error) ? 'limit' : 'failed');
+          if (field) {
+            const id = field === 'sku' ? 'p-sku' : 'p-bc';
+            // After the fields unlock.
+            setTimeout(() => document.getElementById(id)?.focus());
+          }
+        },
+      });
     });
 
     if (this.errors().length) {
@@ -226,5 +359,38 @@ export class ProductFormPage {
       }[this.errors()[0]];
       document.getElementById(first)?.focus();
     }
+  }
+
+  /** Uploads the picked image, or deletes the saved one if it was removed. */
+  private saveImage(productId: string): Observable<unknown> {
+    const file = this.imageFile();
+    if (file === undefined) return of(null); // unchanged
+
+    const deleteOld$ = this.currentImageId ? this.imagesApi.delete(this.currentImageId) : of(true);
+    if (file === null) return deleteOld$;
+
+    return this.imagesApi.uploadMain(productId, file).pipe(
+      // The new image is already the main one, so a failed delete changes nothing on screen.
+      switchMap(() => deleteOld$.pipe(catchError(() => of(false)))),
+    );
+  }
+
+  private saved(id: string, imageSaved: boolean): void {
+    this.session.reloadWorkspace();
+    if (imageSaved) {
+      this.toast.success(this.t('saved'));
+    } else {
+      this.toast.warning(this.t('imageFailedTitle'), {
+        body: this.t('imageFailedText'),
+        action: this.t('editTitle'),
+        onAction: () => void this.router.navigate(['/products', id, 'edit']),
+        duration: 0,
+      });
+    }
+    void this.router.navigate(['/products', id]);
+  }
+
+  private t(key: string): string {
+    return this.transloco.translate('products.form.' + key);
   }
 }

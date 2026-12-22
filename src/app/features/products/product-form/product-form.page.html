@@ -11,6 +11,12 @@
           <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
           <span class="vd-banner__body">{{ t('errors.failed') }}</span>
         </div>
+      } @else if (status() === 'limit') {
+        <div class="vd-banner vd-banner--danger" role="alert">
+          <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
+          <span class="vd-banner__body">{{ t('errors.limit') }}</span>
+          <a vdButton size="sm" routerLink="/billing">{{ t('comparePlans') }}</a>
+        </div>
       } @else if (tried() && errors().length) {
         <div class="vd-banner vd-banner--danger" role="alert">
           <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
@@ -20,7 +26,7 @@
         </div>
       }
 
-      <fieldset class="col" [disabled]="saving()">
+      <fieldset class="col" [disabled]="saving() || loading()" [attr.aria-busy]="loading()">
         <legend class="vd-sr">{{ productId ? t('editTitle') : t('addTitle') }}</legend>
 
         <!-- 1 · Basic information -->
@@ -156,9 +162,10 @@
                 spellcheck="false"
                 autocapitalize="characters"
                 [formField]="productForm.sku"
-                [attr.aria-invalid]="duplicate() ? true : null"
-                [attr.aria-describedby]="duplicate() ? 'p-dup' : null"
+                [attr.aria-invalid]="duplicate() === 'sku' ? true : null"
+                [attr.aria-describedby]="duplicate() === 'sku' ? 'p-dup p-sku-hint' : 'p-sku-hint'"
               />
+              <p class="vd-field__hint" id="p-sku-hint">{{ t('skuHint') }}</p>
             </div>
             <div class="vd-field">
               <div class="vd-field__top">
@@ -176,24 +183,26 @@
                 dir="ltr"
                 inputmode="numeric"
                 spellcheck="false"
-                aria-describedby="p-bc-hint"
+                [attr.aria-describedby]="duplicate() === 'barcode' ? 'p-dup p-bc-hint' : 'p-bc-hint'"
                 [formField]="productForm.barcode"
-                [attr.aria-invalid]="duplicate() ? true : null"
+                [attr.aria-invalid]="duplicate() === 'barcode' ? true : null"
               />
               <p class="vd-field__hint" id="p-bc-hint">{{ t('barcodeHint') }}</p>
             </div>
           </div>
-          @if (duplicate()) {
+          @if (duplicate(); as field) {
             <p class="vd-field__error" id="p-dup" role="alert">
-              <svg lucideCircleExclamationPoint aria-hidden="true"></svg>{{ t('errors.duplicate') }}
+              <svg lucideCircleExclamationPoint aria-hidden="true"></svg>{{
+                t(field === 'sku' ? 'errors.skuTaken' : 'errors.barcodeTaken')
+              }}
             </p>
           }
         </app-form-section>
 
         <!-- 4 · Pricing and tax -->
         <app-form-section [n]="4" [title]="t('sections.pricing')">
-          <div class="three" [class.no-cost]="!session.isManager()">
-            @if (session.isManager()) {
+          <div class="three" [class.no-cost]="!session.canViewCost()">
+            @if (session.canViewCost()) {
               <div class="vd-field">
                 <label class="vd-field__label" for="p-cost"
                   >{{ t('cost') }}<span class="req" aria-hidden="true">*</span></label
@@ -240,7 +249,9 @@
               </div>
               @if (hasError('sellingPrice')) {
                 <p id="p-price-error" class="vd-field__error">
-                  <svg lucideCircleExclamationPoint aria-hidden="true"></svg>{{ t('errors.price') }}
+                  <svg lucideCircleExclamationPoint aria-hidden="true"></svg>{{
+                    t('errors.' + sellingPriceError())
+                  }}
                 </p>
               }
             </div>
@@ -273,7 +284,7 @@
               }
             </div>
           </div>
-          @if (session.isManager()) {
+          @if (session.canViewCost()) {
             <p class="note"><svg lucideLock aria-hidden="true"></svg>{{ t('costNote') }}</p>
           }
         </app-form-section>
@@ -301,7 +312,7 @@
         <a vdButton [routerLink]="productId ? ['/products', productId] : '/products'">{{
           t('cancel')
         }}</a>
-        <button vdButton="primary" type="submit" [loading]="saving()">
+        <button vdButton="primary" type="submit" [loading]="saving()" [disabled]="loading()">
           <svg lucideCheck aria-hidden="true"></svg>{{ productId ? t('saveChanges') : t('save') }}
         </button>
       </div>
@@ -316,7 +327,7 @@
         [price]="model().sellingPrice"
         [sku]="model().sku"
         [barcode]="model().barcode"
-        [cost]="session.isManager() ? model().costPrice : null"
+        [cost]="session.canViewCost() ? model().costPrice : null"
       />
       <p class="preview__cap">{{ t('cardPreview') }}</p>
       <app-product-card-preview

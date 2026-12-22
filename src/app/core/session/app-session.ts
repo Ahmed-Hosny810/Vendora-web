@@ -160,4 +160,11 @@ export class AppSession {
   readonly role = computed(() => this.user()?.role ?? null);
   /** Owners and admins manage the business; cashiers and inventory staff don't. */
   readonly isManager = computed(() => isManagerRole(this.role()));
+  /**
+   * Who sees cost prices: everyone who manages the catalog, not cashiers. Only decides what the
+   * screens show; the Catalog service itself leaves the cost out for the others.
+   */
+  readonly canViewCost = computed(
+    () => this.isManager() || this.role() === ROLES.inventoryStaff,
+  );
 }
