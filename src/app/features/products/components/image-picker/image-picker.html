@@ -1,11 +1,11 @@
 <div class="drop" *transloco="let t; read: 'products.image'">
-  @if (badFile(); as name) {
+  @if (badFile(); as bad) {
     <!-- Not an image -->
     <span class="box box--err" aria-hidden="true"><svg lucideCircleAlert></svg></span>
     <div class="txt">
       <b>{{ t('uploadTitle') }}</b>
       <p class="vd-field__error" id="img-error" role="alert">
-        <svg lucideCircleAlert aria-hidden="true"></svg>{{ t('notImage', { name }) }}
+        <svg lucideCircleAlert aria-hidden="true"></svg>{{ t(bad.reason, { name: bad.name }) }}
       </p>
       <div class="acts">
         <label class="vd-btn vd-btn--secondary vd-btn--sm file">
