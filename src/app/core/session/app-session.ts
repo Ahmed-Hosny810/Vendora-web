@@ -15,6 +15,7 @@ import { BranchDto } from '../models/branch/branch.dto';
 import { BranchesService } from '../services/branch/branches/branches.service';
 import { CategoriesService } from '../services/catalog/categories/categories.service';
 import { TaxRatesService } from '../services/catalog/tax-rates/tax-rates.service';
+import { StockBalancesService } from '../services/inventory/stock-balances/stock-balances.service';
 import { PosTerminalsService } from '../services/branch/pos-terminals/pos-terminals.service';
 import { TokenStoreService } from '../services/identity/token-store/token-store.service';
 import { TenantsService } from '../services/tenant/tenants/tenants.service';
@@ -38,6 +39,7 @@ export class AppSession {
   private readonly tenants = inject(TenantsService);
   private readonly categoriesApi = inject(CategoriesService);
   private readonly taxRatesApi = inject(TaxRatesService);
+  private readonly stockApi = inject(StockBalancesService);
 
   readonly user = computed<SessionUser | null>(() => {
     const claims = this.tokenService.claims();
@@ -53,6 +55,8 @@ export class AppSession {
   readonly business = signal<SessionBusiness | null>(null);
 
   readonly branches = signal<BranchOption[]>([]);
+  /** The branch list was asked for: from then on, no branchId means there is no active branch. */
+  readonly branchesLoaded = signal(false);
   readonly branchId = signal<string | null>(null);
   readonly branch = computed(
     () => this.branches().find((branch) => branch.id === this.branchId()) ?? null,
@@ -69,7 +73,7 @@ export class AppSession {
    * Setup: a finished task stays finished, so the ones already known (saved in sessionStorage)
    * are not checked again. Only the open tasks cost a request, and when all are done nothing
    * beyond the branch list is asked. Only the tasks the backend can tell today are checked
-   * (branch, terminal, catalog, products, employees); the rest stay open until their services exist.
+   * (branch, terminal, catalog, products, stock, employees); the rest stay open until their services exist.
    */
   reloadWorkspace(): void {
     if (!this.isManager()) return;
@@ -85,10 +89,11 @@ export class AppSession {
         if (!active.some((b) => b.id === this.branchId())) {
           this.branchId.set((active.find((b) => b.isMain) ?? active[0])?.id ?? null);
         }
+        this.branchesLoaded.set(true);
         this.checkSetup(tenantId, branches.length > 0, active);
       },
       // The shell keeps what it had; the next reload tries again.
-      error: () => undefined,
+      error: () => this.branchesLoaded.set(true),
     });
   }
 
@@ -100,6 +105,7 @@ export class AppSession {
     const checks: Observable<SetupTask[]>[] = [];
     if (!done.has('terminal') && active.length) checks.push(this.terminalCheck(active));
     if (!done.has('catalog')) checks.push(this.catalogCheck());
+    if (!done.has('stock')) checks.push(this.stockCheck());
     if (!done.has('products') || !done.has('employees')) checks.push(this.usageCheck());
 
     const finish = (found: SetupTask[]) => {
@@ -132,6 +138,14 @@ export class AppSession {
       map(({ categories, taxRates }) =>
         categories.totalCount > 0 && taxRates.length > 0 ? ['catalog' as const] : [],
       ),
+      catchError(() => of([])),
+    );
+  }
+
+  /** Something was counted, at any branch. */
+  private stockCheck(): Observable<SetupTask[]> {
+    return this.stockApi.search(1, 1).pipe(
+      map((page) => (page.totalCount > 0 ? ['stock' as const] : [])),
       catchError(() => of([])),
     );
   }

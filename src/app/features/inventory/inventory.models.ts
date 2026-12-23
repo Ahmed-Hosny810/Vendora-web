@@ -1,4 +1,4 @@
-/** A product that tracks inventory, as listed in the opening stock form. */
+/** The product picked in the opening stock form. */
 export interface StockProduct {
   id: string;
   name: string;
@@ -8,7 +8,7 @@ export interface StockProduct {
   unitSymbol: string;
   /** The unit allows quantities like 0.5 (from the unit's settings). */
   allowFractions: boolean;
-  /** Empty when the product has no variants. */
+  /** Its active variants. Empty when the product has none. */
   variants: StockVariant[];
 }
 
@@ -26,21 +26,15 @@ export interface OpeningStockForm {
   lowStockThreshold: number;
 }
 
-/**
- * - 'saved'
- * - 'alreadyCounted': this item already has opening stock at this branch
- * - 'failed': anything else
- */
-export type OpeningStockResult = 'saved' | 'alreadyCounted' | 'failed';
-
 // ---------- Inventory list and adjustments ----------
 
 export type StockLevel = 'in' | 'low' | 'out';
 
 /** One tracked item (product or variant) at the branch. */
 export interface StockItem {
-  /** productId, or productId:variantId */
+  /** The stock record: this item at this branch. */
   key: string;
+  branchId: string;
   productId: string;
   variantId: string | null;
   name: string;
@@ -50,9 +44,13 @@ export interface StockItem {
   unitSymbol: string;
   allowFractions: boolean;
   onHand: number;
+  /** Held for sales in progress. Stock can't go below it. */
+  reserved: number;
   /** 0 = no low-stock warning. */
   lowStockThreshold: number;
   updatedAt: Date | null;
+  /** The version on screen; a new count is only accepted for the stock the user saw. */
+  rowVersion: string;
 }
 
 export function stockLevel(item: StockItem): StockLevel {
@@ -89,19 +87,27 @@ export function afterAdjust(onHand: number, kind: AdjustKind, quantity: number):
 
 /**
  * - 'saved'
- * - 'belowZero': removing more than is on hand (when not allowed)
+ * - 'notEnough': it would go below what is held for sales in progress (or below zero)
+ * - 'changed': something else changed the stock in the meantime
  * - 'failed': anything else
  */
-export type AdjustResult = 'saved' | 'belowZero' | 'failed';
+export type AdjustResult = 'saved' | 'notEnough' | 'changed' | 'failed';
 
 // ---------- Stock change history ----------
 
 /**
  * Why the count changed: the opening count, a sale, a customer return,
- * or a manual adjustment (with its reason).
+ * a manual adjustment (with its reason), or a transfer between branches.
  */
-export type MovementKind = 'opening' | 'sale' | 'return' | 'adjustment';
+export type MovementKind =
+  | 'opening'
+  | 'sale'
+  | 'return'
+  | 'adjustment'
+  | 'transferIn'
+  | 'transferOut';
 
+/** The kinds that can be filtered by. Transfers join once they have screens. */
 export const MOVEMENT_KINDS: readonly MovementKind[] = ['sale', 'return', 'adjustment', 'opening'];
 
 /** One change to an item's count at a branch. */
@@ -117,9 +123,6 @@ export interface StockMovement {
   reason: AdjustReason | null;
   /** What was typed with an adjustment ('' = nothing). */
   note: string;
-  /** Who did it. */
-  userName: string;
-  /** Sales and returns: the sale, to open its receipt. */
+  /** Sales: the sale, to open its receipt. */
   saleId: string | null;
-  receiptNumber: string | null;
 }

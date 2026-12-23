@@ -207,7 +207,7 @@
 
                 <div class="foot">
                   <a vdButton routerLink="/overview">{{ t('cancel') }}</a>
-                  <button vdButton="primary" type="submit">
+                  <button vdButton="primary" type="submit" [loading]="productLoading()">
                     {{ t('review') }}<svg lucideArrowRight class="dir" aria-hidden="true"></svg>
                   </button>
                 </div>

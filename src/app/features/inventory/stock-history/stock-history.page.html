@@ -16,6 +16,21 @@
         />
       </div>
     }
+    @case ('notCounted') {
+      <div class="vd-tablewrap">
+        <div class="vd-empty">
+          <span class="vd-empty__art"><svg lucideHistory></svg></span>
+          <h2 class="vd-empty__title">{{ t('notCountedTitle') }}</h2>
+          <p class="vd-empty__text">{{ t('notCountedText') }}</p>
+          <a
+            vdButton="primary"
+            routerLink="/inventory/opening"
+            [queryParams]="{ product: productId }"
+            >{{ t('toOpening') }}</a
+          >
+        </div>
+      </div>
+    }
     @default {
       @if (item(); as x) {
         @let lv = level(x);
@@ -32,9 +47,11 @@
               {{ t('at', { branch: session.branch()?.name ?? '' }) }}
             </p>
           </div>
-          <button vdButton type="button" (click)="adjust()">
-            <svg lucideSlidersHorizontal aria-hidden="true"></svg>{{ t('adjust') }}
-          </button>
+          @if (session.isManager()) {
+            <button vdButton type="button" (click)="adjust()">
+              <svg lucideSlidersHorizontal aria-hidden="true"></svg>{{ t('adjust') }}
+            </button>
+          }
         </div>
 
         <div class="kpis">
@@ -77,13 +94,13 @@
             }
           </div>
 
-          @if (!movements().length) {
+          @if (!movements().length && kind() === 'all') {
             <div class="vd-empty">
               <span class="vd-empty__art"><svg lucideHistory></svg></span>
               <h2 class="vd-empty__title">{{ t('emptyTitle') }}</h2>
               <p class="vd-empty__text">{{ t('emptyText') }}</p>
             </div>
-          } @else if (!visible().length) {
+          } @else if (!movements().length) {
             <p class="no-match">{{ t('noMatch') }}</p>
           } @else {
             <div class="vd-tablescroll">
@@ -92,13 +109,12 @@
                   <tr>
                     <th scope="col">{{ t('cols.when') }}</th>
                     <th scope="col">{{ t('cols.what') }}</th>
-                    <th scope="col">{{ t('cols.by') }}</th>
                     <th scope="col" class="num">{{ t('cols.change') }}</th>
                     <th scope="col" class="num">{{ t('cols.after') }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (m of visible(); track m.id) {
+                  @for (m of movements(); track m.id) {
                     <tr>
                       <td class="nowrap">{{ dateTime(m.at, lang()) }}</td>
                       <td>
@@ -113,17 +129,14 @@
                         @if (m.reason) {
                           <span class="why">{{ t('reasons.' + m.reason) }}</span>
                         }
-                        @if (m.receiptNumber && m.saleId) {
-                          <a class="why link mono" [routerLink]="['/sales', m.saleId, 'receipt']">{{
-                            m.receiptNumber
+                        @if (m.saleId) {
+                          <a class="why link" [routerLink]="['/sales', m.saleId, 'receipt']">{{
+                            t('viewSale')
                           }}</a>
                         }
                         @if (m.note) {
-                          <small dir="auto">“{{ m.note }}”</small>
+                          <small><bdi>“{{ m.note }}”</bdi></small>
                         }
-                      </td>
-                      <td>
-                        <bdi>{{ m.userName }}</bdi>
                       </td>
                       <td class="num change" [class.up]="m.change > 0" [class.down]="m.change < 0">
                         <bdi dir="ltr">{{ signed(m.change) }}</bdi>

@@ -2,32 +2,46 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
+  DestroyRef,
   inject,
   Injector,
+  linkedSignal,
   signal,
-  untracked,
 } from '@angular/core';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
+import { provideTranslocoScope, TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LucideHistory, LucideSlidersHorizontal } from '@lucide/angular';
+import { finalize, forkJoin, map } from 'rxjs';
 
 import { LanguageService } from '../../../core/i18n';
+import { StockBalancesService } from '../../../core/services/inventory/stock-balances/stock-balances.service';
+import { StockMovementsService } from '../../../core/services/inventory/stock-movements/stock-movements.service';
 import { AppSession } from '../../../core/session';
 import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { KpiCard, LoadError, SkeletonRows } from '../../../shared/components/app';
-import { injectDrawer, VdButton } from '../../../shared/components/ui';
+import { injectDrawer, ToastService, VdButton } from '../../../shared/components/ui';
+import { toMovementType, toStockItem, toStockMovement } from '../../../shared/mappers/stock';
 import { formatDateTime, formatQty } from '../../../shared/utils/format';
+import { Page } from '../../../shared/utils/unwrap';
 import { AdjustDrawer, AdjustDrawerData } from '../components/adjust-drawer/adjust-drawer';
 import {
-  AdjustForm,
-  AdjustResult,
   MOVEMENT_KINDS,
   MovementKind,
   StockItem,
   stockLevel,
   StockMovement,
 } from '../inventory.models';
+
+const PAGE_SIZE = 50;
+
+interface History {
+  branchId: string;
+  kind: 'all' | MovementKind;
+  /** null = never counted at this branch. */
+  item: StockItem | null;
+  latest: Page<StockMovement[]>;
+}
 
 /**
  * One item's stock history at the branch picked in the top bar
@@ -67,20 +81,78 @@ export class StockHistoryPage {
   private readonly injector = inject(Injector);
   private readonly openDrawer = injectDrawer();
 
-  // ---------- Set by your logic ----------
-  protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
-  protected readonly item = signal<StockItem | null>(null);
-  /** Newest first. */
-  protected readonly movements = signal<StockMovement[]>([]);
-  protected readonly hasMore = signal(false);
-  protected readonly loadingMore = signal(false);
+  private readonly stockApi = inject(StockBalancesService);
+  private readonly movementsApi = inject(StockMovementsService);
+  private readonly toast = inject(ToastService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  // ---------- Filter ----------
+  /** The server filters, so "Show older" finds older changes of this kind too. */
   protected readonly kind = signal<'all' | MovementKind>('all');
 
-  protected readonly visible = computed(() =>
-    this.movements().filter((m) => this.kind() === 'all' || m.kind === this.kind()),
-  );
+  /** The item and its latest changes, loaded together for the branch and kind. */
+  private readonly data = rxResource({
+    params: () => {
+      const branchId = this.session.branchId();
+      return branchId ? { branchId, kind: this.kind() } : undefined;
+    },
+    stream: ({ params }) =>
+      forkJoin({
+        stock: this.stockApi.search(1, PAGE_SIZE, {
+          branchId: params.branchId,
+          productId: this.productId,
+          ...(this.variantId && { productVariantId: this.variantId }),
+        }),
+        latest: this.movements$(params, 1),
+      }).pipe(
+        map(({ stock, latest }): History => {
+          const dto = stock.items.find((x) => x.productVariantId === this.variantId);
+          return { ...params, item: dto ? toStockItem(dto) : null, latest };
+        }),
+      ),
+  });
+
+  /** What arrived last. It stays while a refresh or a filter loads, unless the branch changed. */
+  private readonly shown = linkedSignal<
+    { branchId: string | null; history: History | undefined },
+    History | undefined
+  >({
+    source: () => ({
+      branchId: this.session.branchId(),
+      history: this.data.hasValue() ? this.data.value() : undefined,
+    }),
+    computation: ({ branchId, history }, previous) =>
+      history ?? (previous?.value?.branchId === branchId ? previous?.value : undefined),
+  });
+
+  protected readonly status = computed<'loading' | 'ready' | 'error' | 'notCounted'>(() => {
+    if (!this.session.branchId()) return this.session.branchesLoaded() ? 'notCounted' : 'loading';
+    if (this.data.error()) return 'error';
+    const shown = this.shown();
+    return !shown ? 'loading' : shown.item ? 'ready' : 'notCounted';
+  });
+  protected readonly item = computed(() => this.shown()?.item ?? null);
+
+  /** Pages added by "Show older". A new first page starts over. */
+  private readonly older = linkedSignal<History | undefined, Page<StockMovement[]>[]>({
+    source: this.shown,
+    computation: () => [],
+  });
+  private readonly pages = computed(() => {
+    const latest = this.shown()?.latest;
+    return latest ? [latest, ...this.older()] : [];
+  });
+  /** Newest first. A sale made in between can push a row onto the next page too: shown once. */
+  protected readonly movements = computed(() => {
+    const byId = new Map(this.pages().flatMap((page) => page.items.map((m) => [m.id, m])));
+    return [...byId.values()];
+  });
+  protected readonly hasMore = computed(() => {
+    const last = this.pages().at(-1);
+    return !!last && last.pageNumber * last.pageSize < last.totalCount;
+  });
+  protected readonly loadingMore = signal(false);
+
   /** Added and removed across the loaded list. */
   protected readonly totals = computed(() => {
     const list = this.movements();
@@ -95,48 +167,52 @@ export class StockHistoryPage {
       { key: 'nav.inventory', link: '/inventory' },
       { key: 'pages.stockHistory' },
     ]);
-    // Reload when the branch in the top bar changes.
-    effect(() => {
-      this.session.branchId();
-      untracked(() => this.load());
-    });
+  }
+
+  private movements$(of: { branchId: string; kind: 'all' | MovementKind }, page: number) {
+    return this.movementsApi
+      .search(page, PAGE_SIZE, {
+        branchId: of.branchId,
+        productId: this.productId,
+        ...(this.variantId && { productVariantId: this.variantId }),
+        ...(of.kind !== 'all' && { movementType: toMovementType(of.kind) }),
+      })
+      .pipe(map((result) => ({ ...result, items: result.items.map(toStockMovement) })));
   }
 
   protected load(): void {
-    // TODO(you): load the item (this.productId, this.variantId) and its latest changes
-    //  at this.session.branchId(), e.g. 50 at a time.
-    //  - before: this.status.set('loading')
-    //  - success: this.item.set(item); this.movements.set(list); this.hasMore.set(more exist);
-    //             this.status.set('ready')
-    //  - failure: this.status.set('error')
+    this.data.reload();
   }
 
   protected loadMore(): void {
-    if (this.loadingMore()) return;
-    // TODO(you): load the next (older) changes and add them to the end of this.movements.
-    //  - before: this.loadingMore.set(true); after: this.loadingMore.set(false)
-    //  - set this.hasMore(false) when there are no more
+    const shown = this.shown();
+    if (!shown || this.loadingMore()) return;
+    this.loadingMore.set(true);
+    this.movements$(shown, this.pages().length + 1)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loadingMore.set(false)),
+      )
+      .subscribe({
+        next: (page) => {
+          // The branch or filter may have changed while it loaded.
+          if (this.shown() === shown) this.older.update((pages) => [...pages, page]);
+        },
+        error: () => this.toast.error(this.transloco.translate('inventory.history.errorTitle')),
+      });
   }
 
   protected adjust(): void {
     const item = this.item();
     if (!item) return;
-    this.openDrawer<AdjustForm, AdjustDrawerData, AdjustDrawer>(AdjustDrawer, {
-      data: {
-        item,
-        branchName: this.session.branch()?.name ?? '',
-        save: (value) => this.saveAdjustment(value),
-      },
+    this.openDrawer<boolean, AdjustDrawerData, AdjustDrawer>(AdjustDrawer, {
+      data: { item, branchName: this.session.branch()?.name ?? '' },
       injector: this.injector,
+    }).closed.subscribe((saved) => {
+      // Also when nothing was saved: the drawer may have said that the stock changed.
+      this.load();
+      if (saved) this.toast.success(this.transloco.translate('inventory.adjust.saved'));
     });
-  }
-
-  private async saveAdjustment(value: AdjustForm): Promise<AdjustResult> {
-    // TODO(you): save the adjustment (same call as the inventory list), then
-    //  reload (this.load()) so the new change shows on top; toast "Stock updated";
-    //  return 'saved'. Below zero not allowed: 'belowZero'. Other failure: 'failed'.
-    void value;
-    return 'failed';
   }
 
   /** +12 / −3, with a real minus sign. */

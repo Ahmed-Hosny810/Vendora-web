@@ -2,14 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   signal,
   untracked,
 } from '@angular/core';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { form, FormField, required, submit, validate } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
-import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { provideTranslocoScope, TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   LucideArrowLeft,
   LucideArrowRight,
@@ -19,14 +21,21 @@ import {
   LucidePackage,
   LucidePlus,
 } from '@lucide/angular';
+import { forkJoin } from 'rxjs';
 
+import { ProductsService } from '../../../core/services/catalog/products/products.service';
+import { UnitsService } from '../../../core/services/catalog/units/units.service';
+import { StockBalancesService } from '../../../core/services/inventory/stock-balances/stock-balances.service';
 import { AppSession } from '../../../core/session';
 import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { FormSection, LoadError, PageHead } from '../../../shared/components/app';
-import { VdButton } from '../../../shared/components/ui';
+import { ToastService, VdButton } from '../../../shared/components/ui';
+import { toOpeningStockRequest, toStockProduct } from '../../../shared/mappers/stock';
+import { fetchAllPages, MAX_PAGE_SIZE } from '../../../shared/utils/fetch-all-pages';
 import { StepLine } from '../components/step-line/step-line';
 import { StockCrate } from '../components/stock-crate/stock-crate';
-import { OpeningStockForm, StockProduct } from '../inventory.models';
+import { isAlreadyCounted } from '../inventory-errors';
+import { OpeningStockForm } from '../inventory.models';
 
 type Step = 'form' | 'review' | 'done';
 
@@ -67,10 +76,35 @@ type FieldKey = 'branchId' | 'productId' | 'variantId' | 'quantity' | 'lowStockT
 export class OpeningStockPage {
   protected readonly session = inject(AppSession);
 
-  // ---------- Set by your logic ----------
-  protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
-  /** Products that track inventory (with their variants). */
-  protected readonly products = signal<StockProduct[]>([]);
+  private readonly productsApi = inject(ProductsService);
+  private readonly unitsApi = inject(UnitsService);
+  private readonly stockApi = inject(StockBalancesService);
+  private readonly toast = inject(ToastService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Active products that track inventory, and every unit (for "allows 0.5"). */
+  private readonly data = rxResource({
+    stream: () =>
+      forkJoin({
+        products: fetchAllPages((page) =>
+          this.productsApi.search(page, MAX_PAGE_SIZE, { trackInventory: true, status: 'Active' }),
+        ),
+        units: this.unitsApi.listAll(),
+      }),
+  });
+  protected readonly status = computed<'loading' | 'ready' | 'error'>(() =>
+    this.data.hasValue() ? 'ready' : this.data.error() ? 'error' : 'loading',
+  );
+  protected readonly products = computed(() =>
+    this.data.hasValue()
+      ? this.data
+          .value()
+          .products.map((p) => ({ id: p.id, name: p.nameEn }))
+          .sort((a, b) => a.name.localeCompare(b.name))
+      : [],
+  );
+
   /** 'alreadyCounted' and 'failed' show a banner on the review step. */
   protected readonly saveStatus = signal<'idle' | 'saving' | 'alreadyCounted' | 'failed'>('idle');
 
@@ -79,16 +113,28 @@ export class OpeningStockPage {
 
   protected readonly model = signal<OpeningStockForm>({
     branchId: this.session.branchId() ?? '',
-    productId: '',
+    // A product's page links here with ?product=<id>.
+    productId: inject(ActivatedRoute).snapshot.queryParamMap.get('product') ?? '',
     variantId: '',
     quantity: 0,
     lowStockThreshold: 0,
   });
 
-  /** The product picked in the form. */
+  /** The picked product's unit and variants, loaded when it is picked. */
+  private readonly picked = rxResource({
+    params: () => (this.data.hasValue() && this.model().productId) || undefined,
+    stream: ({ params }) => this.productsApi.getById(params),
+  });
   protected readonly product = computed(() =>
-    this.products().find((p) => p.id === this.model().productId),
+    this.picked.hasValue() && this.data.hasValue()
+      ? toStockProduct(this.picked.value(), this.data.value().units)
+      : undefined,
   );
+  /** The form waits for it: the unit and variants decide what is valid. */
+  protected readonly productLoading = this.picked.isLoading;
+
+  /** Sent with the request, so pressing Confirm again never counts the stock twice. */
+  private requestId = '';
 
   protected readonly stockForm = form(this.model, (f) => {
     required(f.branchId);
@@ -190,16 +236,16 @@ export class OpeningStockPage {
       }
     });
 
-    this.load();
+    // The product couldn't be read: nothing is picked, and choosing it again retries.
+    effect(() => {
+      if (!this.picked.error()) return;
+      this.toast.error(this.transloco.translate('inventory.opening.errorTitle'));
+      this.model.update((m) => ({ ...m, productId: '' }));
+    });
   }
 
   protected load(): void {
-    // TODO(you): load the products that track inventory, each with its unit and variants.
-    //  - before: this.status.set('loading')
-    //  - success: this.products.set(list); this.status.set('ready')
-    //  - failure: this.status.set('error')
-    //  From a product page, ?product=<id> could preselect it:
-    //  this.model.update((m) => ({ ...m, productId: id }))
+    this.data.reload();
   }
 
   protected hasError(key: FieldKey): boolean {
@@ -209,9 +255,11 @@ export class OpeningStockPage {
   /** "Review": check the form, then show the slip. */
   protected async toReview(event: Event): Promise<void> {
     event.preventDefault();
+    if (this.productLoading()) return;
     this.tried.set(true);
     await submit(this.stockForm, async () => {
       this.saveStatus.set('idle');
+      this.requestId = crypto.randomUUID();
       this.step.set('review');
       window.scrollTo({ top: 0 });
     });
@@ -231,14 +279,20 @@ export class OpeningStockPage {
     this.step.set('form');
   }
 
-  protected async confirm(): Promise<void> {
+  protected confirm(): void {
     if (this.saveStatus() === 'saving') return;
-    // TODO(you): save the opening stock with this.model().
-    //  - before: this.saveStatus.set('saving')
-    //  - success: this.saveStatus.set('idle'); this.step.set('done')
-    //             (and mark the 'stock' setup task done in AppSession.setupDone)
-    //  - this item already has opening stock at this branch: this.saveStatus.set('alreadyCounted')
-    //  - other failure: this.saveStatus.set('failed')
+    this.saveStatus.set('saving');
+    this.stockApi
+      .addOpeningStock(toOpeningStockRequest(this.model(), this.requestId))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.saveStatus.set('idle');
+          this.step.set('done');
+          this.session.reloadWorkspace();
+        },
+        error: (error) => this.saveStatus.set(isAlreadyCounted(error) ? 'alreadyCounted' : 'failed'),
+      });
   }
 
   /** "Add another item": same branch, empty item and quantities. */

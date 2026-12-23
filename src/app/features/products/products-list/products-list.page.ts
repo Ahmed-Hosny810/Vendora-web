@@ -6,27 +6,26 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import {
-  LucideChevronLeft,
-  LucideChevronRight,
   LucideLock,
   LucidePackage,
   LucidePencil,
   LucidePlus,
   LucideSearch,
 } from '@lucide/angular';
-import { debounceTime, map } from 'rxjs';
+import { map } from 'rxjs';
 
 import { ProductFilter } from '../../../core/models/catalog/product.dto';
 import { ProductsService } from '../../../core/services/catalog/products/products.service';
 import { AppSession } from '../../../core/session';
 import { AppShell } from '../../../layouts/app-layout/app-shell';
-import { LoadError, PageHead, SkeletonRows } from '../../../shared/components/app';
+import { LoadError, PageHead, Pager, SkeletonRows } from '../../../shared/components/app';
 import { VdButton } from '../../../shared/components/ui';
 import { toProductListItem } from '../../../shared/mappers/product';
+import { searchText } from '../../../shared/utils/search-text';
 import { ProductThumb } from '../components/product-thumb/product-thumb';
 import { ShelfTag } from '../components/shelf-tag/shelf-tag';
 import { formatMoney, ProductListItem } from '../products.models';
@@ -38,8 +37,7 @@ const PAGE_SIZE = 20;
 interface PageOfProducts {
   products: ProductListItem[];
   total: number;
-  /** Position of the first row in the whole result, from 1. */
-  first: number;
+  pageNumber: number;
   /** A search or filter was on, so an empty page means "no match". */
   narrowed: boolean;
 }
@@ -63,12 +61,11 @@ const FILTERS: Record<Filter, ProductFilter> = {
     TranslocoDirective,
     VdButton,
     PageHead,
+    Pager,
     LoadError,
     SkeletonRows,
     ProductThumb,
     ShelfTag,
-    LucideChevronLeft,
-    LucideChevronRight,
     LucideLock,
     LucidePackage,
     LucidePencil,
@@ -87,19 +84,13 @@ export class ProductsListPage {
 
   private readonly api = inject(ProductsService);
 
+  protected readonly pageSize = PAGE_SIZE;
   protected readonly filters: Filter[] = ['all', 'tracked', 'inactive'];
   protected readonly filter = signal<Filter>('all');
 
   /** What is in the search box. */
   protected readonly query = signal('');
-  /** The same text once typing pauses, so there is one request per word, not per letter. */
-  private readonly search = toSignal(
-    toObservable(this.query).pipe(
-      debounceTime(300),
-      map((text) => text.trim()),
-    ),
-    { initialValue: '' },
-  );
+  private readonly search = searchText(this.query);
 
   /** Goes back to page 1 whenever the search or the filter changes. */
   protected readonly pageNumber = linkedSignal({
@@ -120,14 +111,14 @@ export class ProductsListPage {
           map((page) => ({
             products: page.items.map(toProductListItem),
             total: page.totalCount,
-            first: (page.pageNumber - 1) * page.pageSize + 1,
+            pageNumber: page.pageNumber,
             narrowed: params.search !== '' || params.filter !== 'all',
           })),
         ),
   });
 
   /** The last page that arrived. It stays on screen while the next one loads. */
-  private readonly shown = linkedSignal<PageOfProducts | undefined, PageOfProducts | undefined>({
+  protected readonly shown = linkedSignal<PageOfProducts | undefined, PageOfProducts | undefined>({
     source: () => (this.data.hasValue() ? this.data.value() : undefined),
     computation: (page, previous) => page ?? previous?.value,
   });
@@ -142,14 +133,6 @@ export class ProductsListPage {
     const page = this.shown();
     return !!page && page.total === 0 && !page.narrowed;
   });
-
-  /** "21–40 of 143", or null when everything fits on one page. */
-  protected readonly range = computed(() => {
-    const page = this.shown();
-    if (!page || page.total <= PAGE_SIZE) return null;
-    return { first: page.first, last: page.first + page.products.length - 1, total: page.total };
-  });
-  protected readonly lastPage = computed(() => Math.ceil((this.shown()?.total ?? 0) / PAGE_SIZE));
 
   constructor() {
     inject(AppShell).setPage({ key: 'nav.products' }, [{ key: 'nav.products' }]);

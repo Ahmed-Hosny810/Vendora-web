@@ -38,13 +38,7 @@
     "edit": "تعديل",
     "viewLabel": "اعرض {{name}}",
     "editLabel": "عدّل {{name}}",
-    "noMatch": "مفيش منتجات مطابقة للبحث.",
-    "pager": {
-      "label": "صفحات المنتجات",
-      "range": "{{first}}–{{last}} من {{total}}",
-      "previous": "السابق",
-      "next": "التالي"
-    }
+    "noMatch": "مفيش منتجات مطابقة للبحث."
   },
   "form": {
     "addTitle": "أضف منتج",

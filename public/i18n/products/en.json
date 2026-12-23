@@ -38,13 +38,7 @@
     "edit": "Edit",
     "viewLabel": "View {{name}}",
     "editLabel": "Edit {{name}}",
-    "noMatch": "No products match your search.",
-    "pager": {
-      "label": "Pages of products",
-      "range": "{{first}}–{{last}} of {{total}}",
-      "previous": "Previous",
-      "next": "Next"
-    }
+    "noMatch": "No products match your search."
   },
   "form": {
     "addTitle": "Add product",

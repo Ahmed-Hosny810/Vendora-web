@@ -5,19 +5,19 @@
     >
   </app-page-head>
 
-  @if (status() === 'ready' && items().length) {
+  @if (status() === 'ready' && !nothingCounted() && counts(); as n) {
     <div class="kpis">
       <app-kpi-card
         [label]="t('kpi.tracked')"
-        [value]="counts().all"
+        [value]="n.all"
         [hint]="t('kpi.trackedHint')"
       />
-      <app-kpi-card [label]="t('kpi.low')" [value]="counts().low" [hint]="t('kpi.lowHint')" />
-      <app-kpi-card [label]="t('kpi.out')" [value]="counts().out" [hint]="t('kpi.outHint')" />
+      <app-kpi-card [label]="t('kpi.low')" [value]="n.low" [hint]="t('kpi.lowHint')" />
+      <app-kpi-card [label]="t('kpi.out')" [value]="n.out" [hint]="t('kpi.outHint')" />
     </div>
   }
 
-  <div class="vd-tablewrap">
+  <div class="vd-tablewrap" [attr.aria-busy]="refreshing()">
     @switch (status()) {
       @case ('loading') {
         <app-skeleton-rows [label]="t('loading')" [rows]="5" [columns]="5" />
@@ -30,8 +30,16 @@
           (retry)="load()"
         />
       }
+      @case ('noBranch') {
+        <div class="vd-empty">
+          <span class="vd-empty__art"><svg lucidePackage></svg></span>
+          <h2 class="vd-empty__title">{{ t('noBranchTitle') }}</h2>
+          <p class="vd-empty__text">{{ t('noBranchText') }}</p>
+          <a vdButton="primary" routerLink="/branches">{{ t('toBranches') }}</a>
+        </div>
+      }
       @default {
-        @if (!items().length) {
+        @if (nothingCounted()) {
           <div class="vd-empty">
             <span class="vd-empty__art"><svg lucidePackage></svg></span>
             <h2 class="vd-empty__title">{{ t('emptyTitle') }}</h2>
@@ -46,6 +54,7 @@
               <svg lucideSearch aria-hidden="true"></svg>
               <input
                 type="search"
+                maxlength="200"
                 [placeholder]="t('search')"
                 [attr.aria-label]="t('searchLabel')"
                 [value]="query()"
@@ -59,12 +68,15 @@
                 [attr.aria-pressed]="filter() === f"
                 (click)="filter.set(f)"
               >
-                {{ t('filters.' + f) }} <span class="n">{{ counts()[f] }}</span>
+                {{ t('filters.' + f) }}
+                @if (counts(); as n) {
+                  <span class="n">{{ n[f] }}</span>
+                }
               </button>
             }
           </div>
 
-          @if (visible().length) {
+          @if (items().length) {
             <div class="vd-tablescroll">
               <table class="vd-table">
                 <thead>
@@ -81,7 +93,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (x of visible(); track x.key) {
+                  @for (x of items(); track x.key) {
                     @let lv = level(x);
                     <tr [class.is-new]="x.key === newKey()">
                       <td>
@@ -124,25 +136,36 @@
                           "
                           ><svg lucideHistory aria-hidden="true"></svg>{{ t('history') }}</a
                         >
-                        <button
-                          vdButton="ghost"
-                          size="sm"
-                          type="button"
-                          [attr.aria-label]="
-                            t('adjustLabel', {
-                              name: x.name + (x.variantName ? ' ' + x.variantName : ''),
-                            })
-                          "
-                          (click)="adjust(x)"
-                        >
-                          <svg lucideSlidersHorizontal aria-hidden="true"></svg>{{ t('adjust') }}
-                        </button>
+                        @if (session.isManager()) {
+                          <button
+                            vdButton="ghost"
+                            size="sm"
+                            type="button"
+                            [attr.aria-label]="
+                              t('adjustLabel', {
+                                name: x.name + (x.variantName ? ' ' + x.variantName : ''),
+                              })
+                            "
+                            (click)="adjust(x)"
+                          >
+                            <svg lucideSlidersHorizontal aria-hidden="true"></svg>{{ t('adjust') }}
+                          </button>
+                        }
                       </td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
+            @if (shown(); as page) {
+              <app-pager
+                [page]="page.pageNumber"
+                [pageSize]="pageSize"
+                [total]="page.total"
+                [busy]="refreshing()"
+                (pageChange)="pageNumber.set($event)"
+              />
+            }
           } @else {
             <p class="no-match" role="status">{{ t('noMatch') }}</p>
           }

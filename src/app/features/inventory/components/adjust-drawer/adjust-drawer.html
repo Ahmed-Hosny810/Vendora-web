@@ -27,15 +27,15 @@
       >
     </div>
 
-    @if (status() === 'failed') {
+    @if (status() !== 'idle' && status() !== 'saving') {
       <div class="vd-banner vd-banner--danger" role="alert">
         <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
-        <span class="vd-banner__body">{{ t('errors.failed') }}</span>
-      </div>
-    } @else if (status() === 'belowZero') {
-      <div class="vd-banner vd-banner--danger" role="alert">
-        <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
-        <span class="vd-banner__body">{{ t('errors.belowZero') }}</span>
+        <span class="vd-banner__body">{{
+          t(
+            'errors.' +
+              (status() === 'changed' && model().kind === 'set' ? 'changedCount' : status())
+          )
+        }}</span>
       </div>
     }
 
@@ -132,6 +132,8 @@
     </div>
     @if (after() < 0) {
       <p class="warn">{{ t('negative') }}</p>
+    } @else if (after() < item.reserved) {
+      <p class="warn">{{ t('reserved', { quantity: qty(item.reserved) }) }}</p>
     }
   </fieldset>
 
