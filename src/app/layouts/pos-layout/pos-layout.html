@@ -15,15 +15,13 @@
           >{{ name }}</span
         >
       }
-      @if (shell.shift(); as s) {
-        @if (s.closed) {
-          <span class="pill"><svg lucideLock aria-hidden="true"></svg>{{ t('shiftClosed') }}</span>
-        } @else {
-          <span class="pill pill--shift"
-            ><span class="dot" aria-hidden="true"></span
-            >{{ t('shiftOpen', { time: time(s.openedAt) }) }}</span
-          >
-        }
+      @if (closed()) {
+        <span class="pill"><svg lucideLock aria-hidden="true"></svg>{{ t('shiftClosed') }}</span>
+      } @else if (shell.openShift(); as s) {
+        <span class="pill pill--shift"
+          ><span class="dot" aria-hidden="true"></span
+          >{{ t('shiftOpen', { time: time(s.openedAt) }) }}</span
+        >
       }
     </div>
 

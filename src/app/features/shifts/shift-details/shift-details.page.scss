@@ -129,11 +129,8 @@
   margin: 0 20px 20px;
 }
 
-.none {
-  margin: 0;
-  padding: 20px;
-  color: var(--ink-500);
-  font-size: 14px;
+.count {
+  max-width: 640px;
 }
 
 .paper {

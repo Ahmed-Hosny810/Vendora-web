@@ -1,27 +1,26 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
-import { LucideInfo, LucidePrinter } from '@lucide/angular';
+import { LucideInfo, LucideLock, LucidePrinter } from '@lucide/angular';
+import { forkJoin, map, switchMap } from 'rxjs';
 
 import { LanguageService } from '../../../core/i18n';
+import { CashierShiftsService } from '../../../core/services/sales/cashier-shifts/cashier-shifts.service';
 import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { KpiCard, LoadError } from '../../../shared/components/app';
 import { VdButton } from '../../../shared/components/ui';
+import { toShift, toShiftTotals } from '../../../shared/mappers/shift';
 import { formatDateTime } from '../../../shared/utils/format';
 import { CashDiff } from '../components/cash-diff/cash-diff';
+import { CloseShiftForm } from '../components/close-shift-form/close-shift-form';
 import { ShiftReceipt } from '../components/shift-receipt/shift-receipt';
-import {
-  diffKind,
-  expectedCash,
-  formatCash,
-  formatDuration,
-  formatSigned,
-  ShiftDetails,
-} from '../shifts.models';
+import { injectShiftNames } from '../shift-names';
+import { diffKind, formatCash, formatDuration, formatSigned, shiftDiff } from '../shifts.models';
 
 /**
- * One shift (/shifts/:id): sales, the cash drawer count and the difference,
- * other payment methods, and the printed summary (once it's closed).
+ * One shift (/shifts/:id): sales, the cash drawer count and the difference, and the printed
+ * summary once it's closed. An open one can be closed here, for a cashier who left without it.
  */
 @Component({
   selector: 'app-shift-details-page',
@@ -31,8 +30,10 @@ import {
     KpiCard,
     LoadError,
     CashDiff,
+    CloseShiftForm,
     ShiftReceipt,
     LucideInfo,
+    LucideLock,
     LucidePrinter,
   ],
   templateUrl: './shift-details.page.html',
@@ -49,18 +50,33 @@ export class ShiftDetailsPage {
   protected readonly shiftId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
   private readonly shell = inject(AppShell);
 
-  // ---------- Set by your logic ----------
-  protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
-  protected readonly shift = signal<ShiftDetails | null>(null);
+  private readonly api = inject(CashierShiftsService);
+  private readonly loadNames = injectShiftNames();
 
-  protected readonly expected = computed(() => {
-    const s = this.shift();
-    return s ? expectedCash(s) : 0;
+  protected readonly data = rxResource({
+    stream: () =>
+      forkJoin({
+        shift: this.api
+          .getById(this.shiftId)
+          .pipe(
+            switchMap((dto) => this.loadNames([dto]).pipe(map((names) => toShift(dto, names)))),
+          ),
+        totals: this.api.getSummary(this.shiftId).pipe(map(toShiftTotals)),
+      }),
   });
+  protected readonly status = computed<'loading' | 'ready' | 'error'>(() =>
+    this.data.hasValue() ? 'ready' : this.data.error() ? 'error' : 'loading',
+  );
+  protected readonly shift = computed(() =>
+    this.data.hasValue() ? this.data.value().shift : null,
+  );
+  /** The "count the drawer" form is open. */
+  protected readonly counting = signal(false);
+
   /** Counted − expected; null while the shift is open. */
   protected readonly diff = computed(() => {
     const s = this.shift();
-    return s && s.countedCash !== null ? s.countedCash - this.expected() : null;
+    return s && shiftDiff(s);
   });
   protected readonly kind = computed(() => {
     const d = this.diff();
@@ -77,14 +93,12 @@ export class ShiftDetailsPage {
       { key: 'nav.shifts', link: '/shifts' },
       { key: 'pages.shift' },
     ]);
-    this.load();
   }
 
-  protected load(): void {
-    // TODO(you): load the shift this.shiftId.
-    //  - before: this.status.set('loading')
-    //  - success: this.shift.set(shift); this.status.set('ready')
-    //  - not found / failure: this.status.set('error')
+  /** The totals and the receipt come with the reload. */
+  protected onClosed(): void {
+    this.counting.set(false);
+    this.data.reload();
   }
 
   protected print(): void {

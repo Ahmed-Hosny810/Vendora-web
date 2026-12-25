@@ -1,0 +1,64 @@
+<form class="card" novalidate (submit)="onSubmit($event)" *transloco="let t; read: 'shifts.close'">
+  <h2 class="card__h">{{ t('count') }}</h2>
+
+  @switch (status()) {
+    @case ('short') {
+      <div class="short" role="alert">
+        <svg lucideTriangleExclamationPoint aria-hidden="true"></svg>
+        <div class="short__t">
+          <b>{{ t('shortTitle') }}</b>
+          <p>{{ t('shortText') }}</p>
+          <div class="short__acts">
+            <button vdButton="primary" type="button" (click)="countAgain()">
+              {{ t('countAgain') }}
+            </button>
+            <button vdButton type="button" (click)="close(true)">{{ t('closeAnyway') }}</button>
+          </div>
+        </div>
+      </div>
+    }
+    @case ('idle') {}
+    @case ('closing') {}
+    @default {
+      <div class="vd-banner vd-banner--danger" role="alert">
+        <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
+        <span class="vd-banner__body">{{ t('errors.' + status()) }}</span>
+      </div>
+    }
+  }
+
+  <div class="vd-field">
+    <label class="vd-field__label" for="sc-count"
+      >{{ t('counted') }}<span class="req" aria-hidden="true">*</span></label
+    >
+    <div class="cashin">
+      <input
+        #count
+        id="sc-count"
+        type="number"
+        inputmode="decimal"
+        step="0.01"
+        dir="ltr"
+        [formField]="closeForm.countedCash"
+        [attr.aria-invalid]="countError() ? true : null"
+        aria-describedby="sc-count-hint"
+      />
+      <span aria-hidden="true">{{ t('egp') }}</span>
+    </div>
+    @if (countError()) {
+      <p class="vd-field__error">
+        <svg lucideCircleExclamationPoint aria-hidden="true"></svg>{{ t('errors.counted') }}
+      </p>
+    }
+    <p id="sc-count-hint" class="vd-field__hint">{{ t('countedHint') }}</p>
+  </div>
+
+  <div class="foot">
+    <ng-content />
+    @if (status() !== 'short') {
+      <button vdButton="danger" size="lg" type="submit" [loading]="closing()">
+        <svg lucideLock aria-hidden="true"></svg>{{ t('close') }}
+      </button>
+    }
+  </div>
+</form>

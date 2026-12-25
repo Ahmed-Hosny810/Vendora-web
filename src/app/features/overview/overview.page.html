@@ -103,12 +103,6 @@
               </dd>
             </div>
             <div>
-              <dt>{{ t('cashier.sales') }}</dt>
-              <dd>
-                {{ s.salesCount }} · <bdi dir="ltr">{{ cash(s.netSales) }}</bdi>
-              </dd>
-            </div>
-            <div>
               <dt>{{ t('cashier.drawer') }}</dt>
               <dd>
                 @if (lastDiff(); as d) {

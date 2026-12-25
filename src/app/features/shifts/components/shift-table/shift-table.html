@@ -8,8 +8,8 @@
         }
         <th scope="col">{{ t('opened') }}</th>
         <th scope="col">{{ t('closed') }}</th>
-        <th scope="col" class="num">{{ t('sales') }}</th>
-        <th scope="col" class="num">{{ t('net') }}</th>
+        <th scope="col" class="num">{{ t('expected') }}</th>
+        <th scope="col" class="num">{{ t('counted') }}</th>
         <th scope="col">{{ t('difference') }}</th>
         <th scope="col">
           <span class="vd-sr">{{ t('actions') }}</span>
@@ -39,8 +39,8 @@
               }}</span>
             }
           </td>
-          <td class="num">{{ s.salesCount }}</td>
-          <td class="num">{{ cash(s.netSales) }}</td>
+          <td class="num">{{ s.expectedCash === null ? '—' : cash(s.expectedCash) }}</td>
+          <td class="num">{{ s.countedCash === null ? '—' : cash(s.countedCash) }}</td>
           <td>
             @switch (s.kind) {
               @case ('balanced') {

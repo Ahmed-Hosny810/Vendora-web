@@ -6,6 +6,7 @@ import { areaGuard } from './core/guards/areaGuard/area.guard';
 import { guestGuard } from './core/guards/guestGuard/guest.guard';
 import { paymentReturnGuard } from './core/guards/paymentReturnGuard/payment-return.guard';
 import { pendingTenantGuard } from './core/guards/pendingTenantGuard/pending-tenant.guard';
+import { openShiftGuard } from './core/guards/openShiftGuard/open-shift.guard';
 import { AppSession } from './core/session';
 
 export const routes: Routes = [
@@ -95,15 +96,17 @@ export const routes: Routes = [
     loadComponent: () => import('./layouts/pos-layout/pos-layout').then((m) => m.PosLayout),
     children: [
       {
-        // The selling screen. TODO(you): without an open shift, go to shift/open.
+        // The selling screen.
         path: '',
         pathMatch: 'full',
+        canActivate: [openShiftGuard],
         loadComponent: () =>
           import('./features/pos/pos-sale/pos-sale.page').then((m) => m.PosSalePage),
       },
       {
         // Paying for the sale in the basket.
         path: 'checkout',
+        canActivate: [openShiftGuard],
         loadComponent: () =>
           import('./features/pos/checkout/checkout.page').then((m) => m.CheckoutPage),
       },

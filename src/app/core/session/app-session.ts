@@ -18,6 +18,7 @@ import { TaxRatesService } from '../services/catalog/tax-rates/tax-rates.service
 import { StockBalancesService } from '../services/inventory/stock-balances/stock-balances.service';
 import { PosTerminalsService } from '../services/branch/pos-terminals/pos-terminals.service';
 import { TokenStoreService } from '../services/identity/token-store/token-store.service';
+import { CashierShiftsService } from '../services/sales/cashier-shifts/cashier-shifts.service';
 import { PaymentMethodsService } from '../services/sales/payment-methods/payment-methods.service';
 import { TenantsService } from '../services/tenant/tenants/tenants.service';
 
@@ -42,6 +43,7 @@ export class AppSession {
   private readonly taxRatesApi = inject(TaxRatesService);
   private readonly stockApi = inject(StockBalancesService);
   private readonly paymentsApi = inject(PaymentMethodsService);
+  private readonly shiftsApi = inject(CashierShiftsService);
 
   readonly user = computed<SessionUser | null>(() => {
     const claims = this.tokenService.claims();
@@ -74,8 +76,7 @@ export class AppSession {
    *
    * Setup: a finished task stays finished, so the ones already known (saved in localStorage)
    * are not checked again. Only the open tasks cost a request, all sent together, and when all are
-   * done nothing beyond the branch list is asked. Only the tasks the backend can tell today are checked
-   * (all but the first shift, 'shift'); that one stays open until its service exists.
+   * done nothing beyond the branch list is asked.
    */
   reloadWorkspace(): void {
     if (!this.isManager()) return;
@@ -89,6 +90,7 @@ export class AppSession {
     if (!done.has('catalog')) checks.push(this.catalogCheck());
     if (!done.has('stock')) checks.push(this.stockCheck());
     if (!done.has('payments')) checks.push(this.paymentsCheck());
+    if (!done.has('shift')) checks.push(this.shiftCheck());
     if (!done.has('products') || !done.has('employees')) checks.push(this.usageCheck());
 
     forkJoin(checks).subscribe((results) => {
@@ -158,6 +160,14 @@ export class AppSession {
   private paymentsCheck(): Observable<SetupTask[]> {
     return this.paymentsApi.hasActive().pipe(
       map((found) => (found ? ['payments' as const] : [])),
+      catchError(() => of([])),
+    );
+  }
+
+  /** Someone opened a shift, at any branch. */
+  private shiftCheck(): Observable<SetupTask[]> {
+    return this.shiftsApi.hasAny().pipe(
+      map((found) => (found ? ['shift' as const] : [])),
       catchError(() => of([])),
     );
   }

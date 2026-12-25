@@ -160,9 +160,8 @@ export class PosSalePage {
     //  - success: this.products.set(list); this.categories.set(list);
     //             this.allowNegative.set(settings.allowNegativeStock);
     //             this.maxDiscountPercent.set(role limit or null);
-    //             the PosShell (inject it) shows the shift: terminalName + shift { openedAt, closed: false }
+    //             the PosShell (inject it) has the open shift: openShift()
     //             this.status.set('ready')
-    //  - no open shift: go to /pos/shift/open
     //  - failure: this.status.set('error')
   }
 

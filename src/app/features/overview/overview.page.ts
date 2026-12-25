@@ -9,13 +9,7 @@ import { KpiCard } from '../../shared/components/app';
 import { AppShell } from '../../layouts/app-layout/app-shell';
 import { VdButton } from '../../shared/components/ui';
 import { formatDateTime } from '../../shared/utils/format';
-import {
-  diffKind,
-  formatCash,
-  formatSigned,
-  shiftDiff,
-  ShiftListItem,
-} from '../shifts/shifts.models';
+import { diffKind, formatCash, formatSigned, Shift, shiftDiff } from '../shifts/shifts.models';
 import { SetupChecklist } from './components/setup-checklist/setup-checklist';
 
 /**
@@ -50,7 +44,7 @@ export class OverviewPage {
   /** Cashier: the terminal they'll open a shift on. */
   protected readonly terminalName = signal<string | null>(null);
   /** Cashier: their most recent shift, or null before their first one. */
-  protected readonly lastShift = signal<ShiftListItem | null>(null);
+  protected readonly lastShift = signal<Shift | null>(null);
 
   /** The last shift's cash difference: kind and "+20.00" / "−40.00". */
   protected readonly lastDiff = computed(() => {

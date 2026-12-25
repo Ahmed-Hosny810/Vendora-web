@@ -1,6 +1,4 @@
 @use 'abstracts' as *;
-@use '../../../shared/styles/app-forms' as forms;
-@use '../shifts' as shifts;
 
 :host {
   display: block;
@@ -9,7 +7,6 @@
 
 .page {
   padding: 24px 32px 48px;
-  @include forms.field-bits;
 
   @include down(md) {
     padding: 20px 16px 40px;
@@ -48,9 +45,6 @@ h1 {
   background: var(--paper-50);
 
   &__h {
-    // A <legend> sits on the border by default; float puts it inside the card.
-    float: inline-start;
-    width: 100%;
     margin: 0;
     padding: 0;
     font: 700 18px/1.2 var(--font-display);
@@ -61,68 +55,12 @@ h1 {
   }
 }
 
-// Middle column for loading, errors, blockers and "no shift".
+// Middle column for loading, errors and "no shift".
 .narrow {
   display: grid;
   gap: 20px;
   max-width: 760px;
   margin: 8px auto 0;
-}
-
-// ---------- Blocked ----------
-.blocked {
-  padding: 32px 48px 40px;
-
-  @include down(md) {
-    padding: 24px 18px;
-  }
-}
-
-.blockers {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  a {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
-    border: 1.5px solid var(--warning-fg);
-    border-radius: var(--radius-md);
-    background: var(--paper-0);
-    color: var(--ink-900);
-    text-decoration: none;
-
-    @include hover {
-      background: var(--warning-bg);
-    }
-  }
-
-  svg {
-    width: 18px;
-    height: 18px;
-    color: var(--warning-fg);
-  }
-
-  b {
-    display: block;
-    font-size: 14px;
-  }
-
-  span span {
-    color: var(--ink-500);
-    font-size: 13px;
-  }
-}
-
-.acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
 }
 
 // ---------- Count the drawer ----------
@@ -154,61 +92,12 @@ h1 {
   }
 }
 
-.col {
-  display: grid;
-  gap: 22px;
-  min-width: 0;
-}
-
-.count {
-  display: grid;
-  gap: 14px;
-}
-
-.cashin {
-  @include shifts.cash-input;
-}
-
-.opt {
-  margin-inline-start: 6px;
-  padding: 2px 6px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  background: var(--butter-100);
-  color: var(--ink-500);
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.foot {
-  @include forms.foot;
-}
-
 // ---------- Shift summary ----------
 .sum {
   display: grid;
 
   .card__h {
-    margin-bottom: 6px;
-  }
-
-  h3 {
-    margin: 18px 0 4px;
-    color: var(--ink-500);
-    font: 600 11px/1 var(--font-mono);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-
-    :host-context(:lang(ar)) & {
-      font-family: 'IBM Plex Sans Arabic', var(--font-sans);
-      letter-spacing: 0;
-    }
+    margin-bottom: 14px;
   }
 }
 
@@ -227,62 +116,15 @@ h1 {
     margin: 0;
     font-weight: 600;
   }
-
-  .start {
-    text-align: end;
-
-    :host-context([dir='rtl']) & {
-      text-align: start;
-    }
-  }
 }
 
-// One summary row: label … number.
-.r {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px dashed var(--line);
-  font-size: 15px;
-
-  span:last-child {
-    direction: ltr;
-    unicode-bidi: isolate;
-    font-family: var(--font-mono);
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  &.minus span:last-child {
-    color: var(--danger-fg);
-  }
-
-  &.exp {
-    padding: 12px 0;
-    border-bottom: 2px solid var(--pine-600);
-    font-weight: 700;
-
-    span:last-child {
-      font-size: 18px;
-    }
-  }
-}
-
-.noncash {
-  display: grid;
-  gap: 8px;
-  margin-top: 6px;
-  padding: 14px;
-  border: 1px solid var(--pine-100);
-  border-radius: var(--radius-md);
-  background: var(--pine-50);
-
-  .r {
-    padding: 4px 0;
-    border: 0;
-    font-size: 14px;
-  }
+.after {
+  margin: 6px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  color: var(--ink-500);
+  font-size: 13px;
+  line-height: 19px;
 }
 
 // ---------- Closed ----------

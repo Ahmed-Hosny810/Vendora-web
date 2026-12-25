@@ -19,7 +19,7 @@ import { KpiCard, LoadError } from '../../../shared/components/app';
 import { ConfirmDialogData, VdButton, VdConfirmDialog } from '../../../shared/components/ui';
 import { formatDate, formatDateTime, formatMoney } from '../../../shared/utils/format';
 import { ShiftTable } from '../../shifts/components/shift-table/shift-table';
-import { ShiftListItem } from '../../shifts/shifts.models';
+import { Shift } from '../../shifts/shifts.models';
 import {
   EmployeeDetails,
   EmployeeStats,
@@ -72,7 +72,7 @@ export class EmployeeDetailsPage {
   protected readonly employee = signal<EmployeeDetails | null>(null);
   protected readonly stats = signal<EmployeeStats | null>(null);
   /** Newest first, up to 10. */
-  protected readonly shifts = signal<ShiftListItem[]>([]);
+  protected readonly shifts = signal<Shift[]>([]);
   /** A status change (resend, deactivate…) is running. */
   protected readonly busy = signal(false);
 

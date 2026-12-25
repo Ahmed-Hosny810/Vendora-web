@@ -66,9 +66,10 @@ hr {
 
 // "CLOSED", slammed on after the paper prints.
 .stamp {
-  position: absolute;
-  top: 40%;
-  inset-inline-end: 14px;
+  // Below the numbers, so it never covers one.
+  display: block;
+  width: fit-content;
+  margin: 18px auto 6px;
   padding: 6px 10px;
   border: 2.5px solid currentColor;
   border-radius: 6px;

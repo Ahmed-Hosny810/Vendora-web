@@ -45,6 +45,7 @@ describe('AppSession.reloadWorkspace', () => {
     answer('TaxRates', page([{ id: 'r' }]));
     answer('StockBalances', page([]));
     answer('PaymentMethods', page([{ id: 'm' }]));
+    answer('CashierShifts', page([]));
     answer('Tenants/me', {
       succeeded: true,
       data: { tenantUsageCounters: { productCount: 2, cashierCount: 0 } },
@@ -74,7 +75,9 @@ describe('AppSession.reloadWorkspace', () => {
     expect(session.setupDone().size).toBe(6);
     answer('/Branches', page([branch]));
     answer('StockBalances', page([{ id: 's' }]));
+    answer('CashierShifts', page([{ id: 'x' }]));
     expect(session.setupDone().has('stock')).toBe(true);
+    expect(session.setupDone().size).toBe(session.setupTotal);
   });
 
   it('still finishes when the branches can’t be read', () => {
