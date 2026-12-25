@@ -134,6 +134,11 @@
                             t('viewSale')
                           }}</a>
                         }
+                        @if (m.transferId) {
+                          <a class="why link" [routerLink]="['/transfers', m.transferId]">{{
+                            t('viewTransfer')
+                          }}</a>
+                        }
                         @if (m.note) {
                           <small><bdi>“{{ m.note }}”</bdi></small>
                         }

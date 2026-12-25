@@ -15,3 +15,8 @@ export function duplicateField(error: unknown): 'sku' | 'barcode' | null {
 export function isProductLimitReached(error: unknown): boolean {
   return /product limit/i.test(toApiError(error).message);
 }
+
+/** "This product still has stock…": its first variant has to wait until that is 0. */
+export function hasProductStock(error: unknown): boolean {
+  return /still has stock/i.test(toApiError(error).message);
+}

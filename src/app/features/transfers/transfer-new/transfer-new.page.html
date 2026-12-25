@@ -1,0 +1,178 @@
+<ng-container *transloco="let t; read: 'transfers.new'">
+  <app-page-head [title]="t('title')" [text]="t('text')" />
+
+  @if (needsBranches()) {
+    <div class="vd-tablewrap">
+      <div class="vd-empty">
+        <span class="vd-empty__art"><svg lucideStore></svg></span>
+        <h2 class="vd-empty__title">{{ t('needsBranchesTitle') }}</h2>
+        <p class="vd-empty__text">{{ t('needsBranchesText') }}</p>
+        <a vdButton="primary" routerLink="/branches">{{ t('toBranches') }}</a>
+      </div>
+    </div>
+  } @else {
+    <form class="col" novalidate (submit)="onSubmit($event)">
+      @if (status() === 'failed') {
+        <div class="vd-banner vd-banner--danger" role="alert">
+          <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
+          <span class="vd-banner__body">{{ t('errors.failed') }}</span>
+        </div>
+      }
+
+      <app-form-section [n]="1" [title]="t('branches')">
+        <div class="two">
+          @for (side of ['fromId', 'toId']; track side) {
+            @let key = $any(side);
+            @let error = this.error(key);
+            <div class="vd-field">
+              <label class="vd-field__label" [for]="'tr-' + side"
+                >{{ t(side) }}<span class="req" aria-hidden="true">*</span></label
+              >
+              <select
+                [id]="'tr-' + side"
+                class="vd-input"
+                [formField]="$any(transferForm)[side]"
+                [attr.aria-invalid]="error ? true : null"
+                [attr.aria-describedby]="error ? 'tr-' + side + '-error' : null"
+              >
+                <option value="" disabled>{{ t('choose') }}</option>
+                @for (b of session.branches(); track b.id) {
+                  <option [value]="b.id">{{ b.name }}</option>
+                }
+              </select>
+              @if (error) {
+                <p [id]="'tr-' + side + '-error'" class="vd-field__error">
+                  <svg lucideCircleExclamationPoint aria-hidden="true"></svg
+                  >{{ t('errors.' + error) }}
+                </p>
+              }
+            </div>
+          }
+        </div>
+      </app-form-section>
+
+      <app-form-section [n]="2" [title]="t('items')">
+        @if (model().lines.length) {
+          <ul class="lines">
+            @for (line of model().lines; track line.item.key; let i = $index) {
+              @let error = quantityError(i);
+              <li class="line">
+                <span class="line__t">
+                  <b>{{ line.item.name }}</b>
+                  <small>
+                    @if (line.item.variantName) {
+                      {{ line.item.variantName }} ·
+                    }
+                    {{ t('available') }}
+                    <bdi dir="ltr"
+                      >{{ qty(available(line.item)) }} {{ line.item.unitSymbol }}</bdi
+                    ></small
+                  >
+                </span>
+                <div class="vd-inputgroup line__q">
+                  <input
+                    class="vd-input mono"
+                    type="number"
+                    dir="ltr"
+                    [id]="'tr-q-' + i"
+                    [formField]="transferForm.lines[i].quantity"
+                    [attr.inputmode]="line.item.allowFractions ? 'decimal' : 'numeric'"
+                    [attr.aria-label]="t('quantityOf', { name: line.item.name })"
+                    [attr.aria-invalid]="error ? true : null"
+                    [attr.aria-describedby]="error ? 'tr-q-error-' + i : null"
+                  />
+                  <span class="vd-inputgroup__affix">{{ line.item.unitSymbol }}</span>
+                </div>
+                <button
+                  vdIconButton
+                  type="button"
+                  [label]="t('remove', { name: line.item.name })"
+                  (click)="remove(i)"
+                >
+                  <svg lucideTrash2></svg>
+                </button>
+                @if (error) {
+                  <p class="vd-field__error line__e" [id]="'tr-q-error-' + i">
+                    <svg lucideCircleExclamationPoint aria-hidden="true"></svg
+                    >{{ t('errors.' + error) }}
+                  </p>
+                }
+              </li>
+            }
+          </ul>
+        } @else if (noLines()) {
+          <p class="vd-field__error" role="alert">
+            <svg lucideCircleExclamationPoint aria-hidden="true"></svg>{{ t('errors.noLines') }}
+          </p>
+        }
+
+        @if (model().fromId) {
+          <div class="find">
+            <label class="vd-search">
+              <svg lucideSearch aria-hidden="true"></svg>
+              <input
+                type="search"
+                maxlength="200"
+                [placeholder]="t('search')"
+                [attr.aria-label]="t('searchLabel')"
+                [value]="query()"
+                (input)="query.set($any($event.target).value)"
+                (keydown.enter)="$event.preventDefault()"
+              />
+            </label>
+            @if (findFailed()) {
+              <app-load-error
+                [title]="t('findFailed')"
+                [text]="t('findFailedText')"
+                [retryLabel]="t('tryAgain')"
+                (retry)="retryFind()"
+              />
+            } @else if (matches(); as found) {
+              <ul class="matches">
+                @for (x of found.items; track x.key) {
+                  <li>
+                    <button
+                      type="button"
+                      class="match"
+                      [disabled]="available(x) <= 0"
+                      (click)="add(x)"
+                    >
+                      <svg lucidePlus aria-hidden="true"></svg>
+                      <span class="line__t">
+                        <b>{{ x.name }}</b>
+                        <small
+                          >{{ x.variantName }}
+                          @if (x.variantName && x.sku) {
+                            ·
+                          }
+                          <bdi>{{ x.sku }}</bdi></small
+                        >
+                      </span>
+                      <span class="match__q">
+                        <bdi dir="ltr">{{ qty(available(x)) }} {{ x.unitSymbol }}</bdi>
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+              @if (!found.total) {
+                <p class="hint" role="status">{{ query() ? t('noMatch') : t('noStock') }}</p>
+              } @else if (found.more) {
+                <p class="hint">{{ t('more') }}</p>
+              }
+            }
+          </div>
+        } @else {
+          <p class="hint">{{ t('chooseFrom') }}</p>
+        }
+      </app-form-section>
+
+      <div class="foot">
+        <a vdButton routerLink="/transfers">{{ t('cancel') }}</a>
+        <button vdButton="primary" type="submit" [loading]="saving()">
+          <svg lucideCheck aria-hidden="true"></svg>{{ t('save') }}
+        </button>
+      </div>
+    </form>
+  }
+</ng-container>

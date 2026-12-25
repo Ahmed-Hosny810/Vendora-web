@@ -19,6 +19,7 @@ import {
   StockMovement,
   StockProduct,
 } from '../../features/inventory/inventory.models';
+import { asUtc } from '../utils/as-utc';
 
 export function toStockItem(dto: StockListItemDto): StockItem {
   return {
@@ -37,11 +38,6 @@ export function toStockItem(dto: StockListItemDto): StockItem {
     updatedAt: new Date(asUtc(dto.updatedAt ?? dto.createdAt)),
     rowVersion: dto.rowVersion,
   };
-}
-
-/** The backend sends UTC times without a "Z", which the browser would read as local time. */
-function asUtc(time: string): string {
-  return /(Z|[+-]\d\d:\d\d)$/.test(time) ? time : time + 'Z';
 }
 
 /** The picked product with what the opening stock form needs: its unit and its active variants. */
@@ -137,5 +133,6 @@ export function toStockMovement(dto: StockMovementDto): StockMovement {
     // A draft adjustment's reason is free text, so it is shown as written.
     note: [reason ? null : dto.reason, dto.note].filter(Boolean).join(' · '),
     saleId: kind === 'sale' ? dto.referenceId : null,
+    transferId: dto.movementType.startsWith('Transfer') ? dto.referenceId : null,
   };
 }

@@ -1,0 +1,35 @@
+:host {
+  display: contents;
+}
+
+.link {
+  color: var(--pine-700);
+  font-weight: 600;
+}
+
+// "Nasr City → Maadi"
+.route {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    color: var(--ink-500);
+  }
+}
+
+.when {
+  color: var(--ink-500);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.no-match {
+  margin: 0;
+  padding: 32px 16px;
+  color: var(--ink-500);
+  text-align: center;
+}

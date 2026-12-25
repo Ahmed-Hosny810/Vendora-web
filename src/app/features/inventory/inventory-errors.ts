@@ -15,6 +15,11 @@ export function isStockChanged(error: unknown): boolean {
   return /stock has changed/i.test(toApiError(error).message);
 }
 
+/** The three ways the threshold endpoint says that the stock moved on: "This balance has changed…" */
+export function isBalanceChanged(error: unknown): boolean {
+  return /(balance has|stock|stock alert) changed/i.test(toApiError(error).message);
+}
+
 /**
  * "Stock is already initialized for this item."
  */

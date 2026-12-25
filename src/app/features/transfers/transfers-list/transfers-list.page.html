@@ -1,0 +1,91 @@
+<ng-container *transloco="let t; read: 'transfers'">
+  <app-page-head [title]="t('list.title')" [text]="t('list.text')">
+    <a vdButton="primary" routerLink="/transfers/new"
+      ><svg lucidePlus aria-hidden="true"></svg>{{ t('list.new') }}</a
+    >
+  </app-page-head>
+
+  <div class="vd-tablewrap" [attr.aria-busy]="refreshing()">
+    @switch (status()) {
+      @case ('loading') {
+        <app-skeleton-rows [label]="t('loading')" [rows]="5" [columns]="4" />
+      }
+      @case ('error') {
+        <app-load-error
+          [title]="t('list.errorTitle')"
+          [text]="t('errorText')"
+          [retryLabel]="t('tryAgain')"
+          (retry)="load()"
+        />
+      }
+      @default {
+        @if (nothingYet()) {
+          <div class="vd-empty">
+            <span class="vd-empty__art"><svg lucideTruck></svg></span>
+            <h2 class="vd-empty__title">{{ t('list.emptyTitle') }}</h2>
+            <p class="vd-empty__text">{{ t('list.emptyText') }}</p>
+          </div>
+        } @else {
+          <div class="vd-toolbar">
+            @for (f of filters; track f) {
+              <button
+                type="button"
+                class="vd-chip"
+                [attr.aria-pressed]="filter() === f"
+                (click)="filter.set(f)"
+              >
+                {{ t('status.' + f) }}
+              </button>
+            }
+          </div>
+          @if (shown(); as page) {
+            @if (page.items.length) {
+              <div class="vd-tablescroll">
+                <table class="vd-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ t('list.cols.number') }}</th>
+                      <th scope="col">{{ t('list.cols.route') }}</th>
+                      <th scope="col">{{ t('list.cols.status') }}</th>
+                      <th scope="col">{{ t('list.cols.created') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (x of page.items; track x.id) {
+                      <tr>
+                        <td class="mono">
+                          <a class="link" [routerLink]="['/transfers', x.id]"
+                            ><bdi>{{ x.number }}</bdi></a
+                          >
+                        </td>
+                        <td>
+                          <span class="route">
+                            <b>{{ branchName()(x.fromBranchId) }}</b>
+                            <svg lucideArrowRight class="vd-flip-rtl" aria-hidden="true"></svg>
+                            <span class="vd-sr">{{ t('to') }}</span>
+                            <b>{{ branchName()(x.toBranchId) }}</b>
+                          </span>
+                        </td>
+                        <td><app-transfer-status [status]="x.status" /></td>
+                        <td class="when">{{ dateTime(x.createdAt, lang()) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <app-pager
+                [page]="page.pageNumber"
+                [pageSize]="pageSize"
+                [total]="page.totalCount"
+                [busy]="refreshing()"
+                (pageChange)="pageNumber.set($event)"
+              />
+            } @else {
+              <p class="no-match" role="status">{{ t('list.noMatch') }}</p>
+            }
+          }
+        }
+      }
+    }
+  </div>
+</ng-container>

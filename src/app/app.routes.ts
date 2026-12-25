@@ -355,13 +355,8 @@ export const routes: Routes = [
                     (m) => m.PaymentMethodsPage,
                   ),
               },
-              {
-                path: ':id',
-                loadComponent: () =>
-                  import('./features/payment-methods/payment-method-details/payment-method-details.page').then(
-                    (m) => m.PaymentMethodDetailsPage,
-                  ),
-              },
+              // TODO: ':id' (payment-method-details) joins once the POS takes payments: it shows
+              //  how much a method was used, and the backend can't list payments by method yet.
             ],
           },
           {
@@ -408,6 +403,33 @@ export const routes: Routes = [
                 loadComponent: () =>
                   import('./features/inventory/stock-history/stock-history.page').then(
                     (m) => m.StockHistoryPage,
+                  ),
+              },
+            ],
+          },
+          {
+            // Goods moving between branches.
+            path: 'transfers',
+            children: [
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./features/transfers/transfers-list/transfers-list.page').then(
+                    (m) => m.TransfersListPage,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./features/transfers/transfer-new/transfer-new.page').then(
+                    (m) => m.TransferNewPage,
+                  ),
+              },
+              {
+                path: ':id',
+                loadComponent: () =>
+                  import('./features/transfers/transfer-details/transfer-details.page').then(
+                    (m) => m.TransferDetailsPage,
                   ),
               },
             ],

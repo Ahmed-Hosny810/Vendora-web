@@ -259,16 +259,17 @@
             }
 
             @case ('stock') {
-              <!-- TODO(you): stock per branch, once the inventory pages exist. -->
-              <div class="vd-tablewrap">
-                <div class="vd-empty">
-                  <span class="vd-empty__art"><svg lucideLayers></svg></span>
-                  <h2 class="vd-empty__title">{{ t('stockTitle') }}</h2>
-                  <p class="vd-empty__text">
-                    {{ p.trackInventory ? t('stockText') : t('stockOff') }}
-                  </p>
+              @if (p.trackInventory) {
+                <app-product-stock [productId]="p.id" />
+              } @else {
+                <div class="vd-tablewrap">
+                  <div class="vd-empty">
+                    <span class="vd-empty__art"><svg lucideLayers></svg></span>
+                    <h2 class="vd-empty__title">{{ t('stockTitle') }}</h2>
+                    <p class="vd-empty__text">{{ t('stockOff') }}</p>
+                  </div>
                 </div>
-              </div>
+              }
             }
           }
         </div>

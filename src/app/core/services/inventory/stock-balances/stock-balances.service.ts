@@ -11,6 +11,7 @@ import {
   StockFilter,
   StockListItemDto,
   StockSummaryDto,
+  StockThresholdRequest,
 } from '../../../models/inventory/stock.dto';
 
 const URL = '/api/v1/StockBalances';
@@ -41,5 +42,10 @@ export class StockBalancesService {
   /** The first count of an item at a branch. Fails when it was already counted there. */
   addOpeningStock(request: OpeningStockRequest): Observable<string> {
     return this.http.post<ApiResponse<string>>(`${URL}/opening-stock`, request).pipe(unwrap());
+  }
+
+  /** Changes when an item counts as low. Fails when its stock changed since it was loaded. */
+  updateThreshold(request: StockThresholdRequest): Observable<string> {
+    return this.http.put<ApiResponse<string>>(`${URL}/threshold`, request).pipe(unwrap());
   }
 }

@@ -120,7 +120,7 @@ export class PaymentMethodDetailsPage {
     this.openDrawer<PaymentMethodForm, PaymentMethodDrawerData, PaymentMethodDrawer>(
       PaymentMethodDrawer,
       {
-        data: { method, nextOrder: method.sortOrder, save: (value) => this.save(value) },
+        data: { method, save: (value) => this.save(value) },
         injector: this.injector,
       },
     );

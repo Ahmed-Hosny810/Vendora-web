@@ -1,0 +1,116 @@
+<ng-container *transloco="let t; read: 'inventory'">
+  <div class="vd-tablewrap">
+    @switch (status()) {
+      @case ('loading') {
+        <app-skeleton-rows [label]="t('productStock.loading')" [rows]="3" [columns]="5" />
+      }
+      @case ('error') {
+        <app-load-error
+          [title]="t('productStock.errorTitle')"
+          [text]="t('list.errorText')"
+          [retryLabel]="t('list.tryAgain')"
+          (retry)="load()"
+        />
+      }
+      @default {
+        @if (rows().length) {
+          <div class="vd-tablescroll">
+            <table class="vd-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('productStock.branch') }}</th>
+                  @if (hasVariants()) {
+                    <th scope="col">{{ t('productStock.variant') }}</th>
+                  }
+                  <th scope="col" class="num">{{ t('list.cols.onHand') }}</th>
+                  <th scope="col" class="num">{{ t('productStock.available') }}</th>
+                  <th scope="col" class="num">{{ t('list.cols.lowAt') }}</th>
+                  <th scope="col">{{ t('list.cols.status') }}</th>
+                  <th scope="col">
+                    <span class="vd-sr">{{ t('productStock.editLevel') }}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (x of rows(); track x.key) {
+                  @let lv = level(x);
+                  <tr [class.is-new]="x.key === newKey()">
+                    <td>
+                      <b>{{ x.branchName }}</b>
+                      @if (!x.branchActive && x.branchName !== '—') {
+                        <small class="sub">{{ t('productStock.inactive') }}</small>
+                      }
+                    </td>
+                    @if (hasVariants()) {
+                      <td>{{ x.variantName || '—' }}</td>
+                    }
+                    <td class="num">
+                      <b>{{ qty(x.onHand) }}</b> <span class="unit">{{ x.unitSymbol }}</span>
+                    </td>
+                    <td class="num">{{ qty(x.onHand - x.reserved) }}</td>
+                    <td class="num">{{ x.lowStockThreshold ? qty(x.lowStockThreshold) : '—' }}</td>
+                    <td>
+                      <span
+                        class="vd-badge vd-badge--pill vd-badge--dot"
+                        [class.vd-badge--success]="lv === 'in'"
+                        [class.vd-badge--warning]="lv === 'low'"
+                        [class.vd-badge--danger]="lv === 'out'"
+                        >{{ t('list.levels.' + lv) }}</span
+                      >
+                    </td>
+                    <td class="actions">
+                      @if (x.branchActive) {
+                        @if (canEditLevel()) {
+                          <button
+                            vdButton="ghost"
+                            size="sm"
+                            type="button"
+                            [attr.aria-label]="t('productStock.editLevelLabel', { name: label(x) })"
+                            (click)="editLevel(x)"
+                          >
+                            <svg lucidePencil aria-hidden="true"></svg
+                            >{{ t('productStock.editLevel') }}
+                          </button>
+                        }
+                        <!-- The history page shows the branch picked in the top bar. -->
+                        <a
+                          vdButton="ghost"
+                          size="sm"
+                          [routerLink]="['/inventory', x.productId, 'history']"
+                          [queryParams]="x.variantId ? { variant: x.variantId } : null"
+                          [attr.aria-label]="t('list.historyLabel', { name: label(x) })"
+                          (click)="session.branchId.set(x.branchId)"
+                          ><svg lucideHistory aria-hidden="true"></svg>{{ t('list.history') }}</a
+                        >
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="vd-empty">
+            <span class="vd-empty__art"><svg lucidePackage></svg></span>
+            <h2 class="vd-empty__title">{{ t('list.emptyTitle') }}</h2>
+            <p class="vd-empty__text">{{ t('productStock.emptyText') }}</p>
+            <a
+              vdButton="primary"
+              routerLink="/inventory/opening"
+              [queryParams]="{ product: productId() }"
+              ><svg lucidePackagePlus aria-hidden="true"></svg>{{ t('history.toOpening') }}</a
+            >
+          </div>
+        }
+      }
+    }
+  </div>
+  @if (rows().length) {
+    <p class="note">
+      {{ t('productStock.note') }}
+      <a routerLink="/inventory/opening" [queryParams]="{ product: productId() }">{{
+        t('history.toOpening')
+      }}</a>
+    </p>
+  }
+</ng-container>

@@ -24,6 +24,12 @@
       </div>
     }
     @default {
+      @if (noneActive()) {
+        <div class="vd-banner vd-banner--warning" role="status">
+          <svg lucideTriangleExclamationPoint aria-hidden="true"></svg>
+          <span class="vd-banner__body">{{ t('noneActive') }}</span>
+        </div>
+      }
       @if (rows().length) {
         <ul
           class="slots"
@@ -31,8 +37,15 @@
           [cdkDropListData]="rows()"
           (cdkDropListDropped)="drop($event)"
         >
-          @for (m of rows(); track m.id) {
-            <li class="slot" cdkDrag cdkDragLockAxis="y" [class.is-new]="m.id === newId()">
+          @for (m of rows(); track m.id; let i = $index, first = $first, last = $last) {
+            <li
+              class="slot"
+              cdkDrag
+              cdkDragLockAxis="y"
+              [cdkDragDisabled]="saving() !== null"
+              [class.is-new]="m.id === newId()"
+              [class.slot--off]="!m.active"
+            >
               <span class="grip" cdkDragHandle [attr.title]="t('drag')" aria-hidden="true">
                 <svg lucideGripVertical></svg>
               </span>
@@ -61,15 +74,15 @@
                 >
               </span>
               <span>
-                <span
-                  class="vd-badge vd-badge--pill"
-                  [class.vd-badge--info]="m.requiresReference"
-                  [class.vd-badge--warning]="!m.requiresReference"
-                >
-                  {{ m.requiresReference ? t('reference') : t('noReference') }}
-                </span>
+                @if (!m.isCash) {
+                  <span
+                    class="vd-badge vd-badge--pill"
+                    [class.vd-badge--info]="m.requiresReference"
+                  >
+                    {{ m.requiresReference ? t('reference') : t('referenceOptional') }}
+                  </span>
+                }
               </span>
-              <span class="order">{{ t('order', { n: m.sortOrder }) }}</span>
               <span
                 class="vd-badge vd-badge--pill vd-badge--dot"
                 [class.vd-badge--success]="m.active"
@@ -77,13 +90,25 @@
                 {{ m.active ? t('active') : t('inactive') }}
               </span>
               <span class="acts">
-                <a
-                  vdButton="ghost"
-                  size="sm"
-                  [routerLink]="['/payment-methods', m.id]"
-                  [attr.aria-label]="t('viewLabel', { name: m.name })"
-                  >{{ t('view') }}</a
+                <!-- aria-disabled keeps the focus here while a move is saved. -->
+                <button
+                  vdIconButton
+                  type="button"
+                  [label]="t('up', { name: m.name })"
+                  [attr.aria-disabled]="first || saving() !== null ? true : null"
+                  (click)="move(i, i - 1)"
                 >
+                  <svg lucideArrowUp></svg>
+                </button>
+                <button
+                  vdIconButton
+                  type="button"
+                  [label]="t('down', { name: m.name })"
+                  [attr.aria-disabled]="last || saving() !== null ? true : null"
+                  (click)="move(i, i + 1)"
+                >
+                  <svg lucideArrowDown></svg>
+                </button>
                 <button
                   vdButton="ghost"
                   size="sm"
@@ -92,6 +117,18 @@
                   (click)="open(m)"
                 >
                   <svg lucidePencil aria-hidden="true"></svg>{{ t('edit') }}
+                </button>
+                <button
+                  vdButton="ghost"
+                  size="sm"
+                  type="button"
+                  class="toggle"
+                  [loading]="saving() === m.id"
+                  [disabled]="saving() !== null"
+                  [attr.aria-label]="t(m.active ? 'turnOffLabel' : 'turnOnLabel', { name: m.name })"
+                  (click)="toggle(m)"
+                >
+                  {{ m.active ? t('turnOff') : t('turnOn') }}
                 </button>
               </span>
             </li>
@@ -104,10 +141,24 @@
             <span class="vd-empty__art"><svg lucideCreditCard></svg></span>
             <h2 class="vd-empty__title">{{ t('emptyTitle') }}</h2>
             <p class="vd-empty__text">{{ t('emptyText') }}</p>
-            <button vdButton="primary" type="button" (click)="open()">
-              <svg lucidePlus aria-hidden="true"></svg>{{ t('add') }}
-            </button>
           </div>
+        </div>
+      }
+      @if (suggestions().length) {
+        <div class="quick">
+          <span>{{ rows().length ? t('quickMore') : t('quick') }}</span>
+          @for (s of suggestions(); track s.code) {
+            <button
+              vdButton
+              size="sm"
+              type="button"
+              [loading]="saving() === s.code"
+              [disabled]="saving() !== null"
+              (click)="addSuggested(s)"
+            >
+              <svg lucidePlus aria-hidden="true"></svg>{{ t('suggested.' + s.code) }}
+            </button>
+          }
         </div>
       }
     }

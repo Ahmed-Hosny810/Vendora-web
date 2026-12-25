@@ -107,8 +107,15 @@ export type MovementKind =
   | 'transferIn'
   | 'transferOut';
 
-/** The kinds that can be filtered by. Transfers join once they have screens. */
-export const MOVEMENT_KINDS: readonly MovementKind[] = ['sale', 'return', 'adjustment', 'opening'];
+/** The kinds that can be filtered by. */
+export const MOVEMENT_KINDS: readonly MovementKind[] = [
+  'sale',
+  'return',
+  'adjustment',
+  'transferIn',
+  'transferOut',
+  'opening',
+];
 
 /** One change to an item's count at a branch. */
 export interface StockMovement {
@@ -125,4 +132,6 @@ export interface StockMovement {
   note: string;
   /** Sales: the sale, to open its receipt. */
   saleId: string | null;
+  /** Transfers in and out: the transfer, to open it. */
+  transferId: string | null;
 }

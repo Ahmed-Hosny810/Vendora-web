@@ -177,6 +177,7 @@
       "transferOut": "Transfer out"
     },
     "viewSale": "View receipt",
+    "viewTransfer": "View transfer",
     "notCountedTitle": "No stock record at this branch",
     "notCountedText": "This item hasn’t been counted here yet. Add its opening stock first.",
     "toOpening": "Add opening stock",
@@ -199,6 +200,34 @@
       "supplierReturn": "Returned to supplier",
       "count": "Stock count",
       "other": "Other"
+    }
+  },
+  "productStock": {
+    "loading": "Loading stock…",
+    "errorTitle": "We couldn’t load the stock",
+    "branch": "Branch",
+    "variant": "Variant",
+    "available": "Available",
+    "inactive": "Inactive branch",
+    "editLevel": "Edit level",
+    "editLevelLabel": "Edit the low-stock level: {{name}}",
+    "emptyText": "Add this product’s opening stock to see it at each branch.",
+    "note": "Only branches that counted this product are listed. Available is what isn’t held for sales in progress."
+  },
+  "threshold": {
+    "title": "Low-stock level",
+    "close": "Close",
+    "onHandAt": "On hand at {{branch}}:",
+    "level": "Warn when stock falls to",
+    "hint": "Only for this branch. 0 turns the warning off.",
+    "cancel": "Cancel",
+    "save": "Save level",
+    "saved": "Low-stock level saved",
+    "errors": {
+      "min": "Enter 0 or more.",
+      "whole": "Use a whole number — this unit can’t be split.",
+      "changed": "The stock changed while this was open. We loaded the latest quantity, so press Save again.",
+      "failed": "We couldn’t save the level. Check your connection and try again."
     }
   }
 }

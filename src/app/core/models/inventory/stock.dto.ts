@@ -105,6 +105,17 @@ export interface StockMovementFilter {
   movementType?: StockMovementTypeDto;
 }
 
+/** UpdateStockThresholdCommand: when to warn that an item is low at a branch. */
+export interface StockThresholdRequest {
+  branchId: string;
+  productId: string;
+  productVariantId: string | null;
+  /** 0 = no warning. */
+  lowStockThreshold: number;
+  /** The version the user saw. */
+  rowVersion: string;
+}
+
 /** AddOpeningStockCommand. */
 export interface OpeningStockRequest {
   /** One id per attempt: sending the same one again never counts the stock twice. */

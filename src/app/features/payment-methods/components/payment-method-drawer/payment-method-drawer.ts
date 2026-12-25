@@ -1,6 +1,6 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { form, FormField, maxLength, min, pattern, submit, validate } from '@angular/forms/signals';
+import { form, FormField, maxLength, pattern, submit, validate } from '@angular/forms/signals';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LucideCheck, LucideCircleExclamationPoint, LucideInfo, LucideX } from '@lucide/angular';
 
@@ -15,8 +15,6 @@ import {
 
 export interface PaymentMethodDrawerData {
   method?: PaymentMethod;
-  /** Sort order for a new method (after the last one). */
-  nextOrder: number;
   save: (value: PaymentMethodForm) => Promise<PaymentSaveResult>;
 }
 
@@ -48,7 +46,6 @@ export class PaymentMethodDrawer {
     code: this.data.method?.code ?? '',
     isCash: this.data.method?.isCash ?? false,
     requiresReference: this.data.method?.requiresReference ?? false,
-    sortOrder: this.data.method?.sortOrder ?? this.data.nextOrder,
   });
 
   protected readonly methodForm = form(this.model, (f) => {
@@ -57,10 +54,11 @@ export class PaymentMethodDrawer {
     validate(f.code, ({ value }) => (value().trim() ? null : { kind: 'required' }));
     pattern(f.code, PAYMENT_CODE_PATTERN);
     maxLength(f.code, PAYMENT_LIMITS.code);
-    min(f.sortOrder, 0);
   });
 
-  protected readonly status = signal<'idle' | 'saving' | 'failed'>('idle');
+  protected readonly status = signal<'idle' | 'saving' | Exclude<PaymentSaveResult, 'saved' | 'codeTaken'>>(
+    'idle',
+  );
   protected readonly codeTaken = signal(false);
   protected readonly saving = computed(() => this.status() === 'saving');
 
@@ -75,10 +73,14 @@ export class PaymentMethodDrawer {
     if (!field.touched() || field.valid()) return null;
     return field.errors()[0]?.kind === 'required' ? 'codeRequired' : 'codePattern';
   });
-  protected readonly orderError = computed(() => {
-    const field = this.methodForm.sortOrder();
-    return field.touched() && field.invalid();
-  });
+  /** "Mobile wallet" suggests MOBILE_WALLET. A name in Arabic suggests nothing. */
+  protected suggestCode(): void {
+    if (this.model().code) return;
+    const code = this.model().name.trim().toUpperCase().replace(/\s+/g, '_');
+    if (PAYMENT_CODE_PATTERN.test(code)) {
+      this.model.update((m) => ({ ...m, code: code.slice(0, PAYMENT_LIMITS.code) }));
+    }
+  }
 
   /** Codes are shown in capitals everywhere, so save them that way. */
   protected upperCode(): void {
@@ -97,7 +99,7 @@ export class PaymentMethodDrawer {
         this.ref.close(this.model());
         return;
       }
-      this.status.set(result === 'codeTaken' ? 'idle' : 'failed');
+      this.status.set(result === 'codeTaken' ? 'idle' : result);
       this.codeTaken.set(result === 'codeTaken');
     });
   }

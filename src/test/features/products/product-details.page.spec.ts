@@ -123,6 +123,20 @@ describe('ProductDetailsPage variants', () => {
     await loadProduct();
   });
 
+  it('explains that the first variant has to wait while the product has stock', async () => {
+    await open();
+    await addVariant('Medium');
+    http
+      .expectOne(URL)
+      .flush(
+        { succeeded: false, message: 'This product still has stock. Bring it to 0 before…' },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await vi.waitFor(() =>
+      expect(drawer().querySelector('.vd-banner')!.textContent).toContain('hasStock'),
+    );
+  });
+
   it('marks the code another variant already uses', async () => {
     await open();
     await addVariant('Medium');

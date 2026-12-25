@@ -86,7 +86,7 @@ export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /** What saving a variant can come back with. */
-export type VariantSaveResult = 'saved' | 'skuTaken' | 'barcodeTaken' | 'failed';
+export type VariantSaveResult = 'saved' | 'skuTaken' | 'barcodeTaken' | 'hasStock' | 'failed';
 
 /** "1,450.00" */
 export function formatMoney(value: number): string {

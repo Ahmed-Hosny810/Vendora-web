@@ -1,0 +1,137 @@
+@use 'abstracts' as *;
+@use '../../../shared/styles/app-forms' as forms;
+
+:host {
+  display: contents;
+}
+
+.col {
+  @include forms.column;
+  @include forms.field-bits;
+  max-width: 860px;
+}
+
+.two {
+  @include forms.two;
+}
+
+.foot {
+  @include forms.foot;
+}
+
+.lines,
+.matches {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lines {
+  gap: 8px;
+}
+
+// One picked item: name, quantity, remove.
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 10px 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper-0);
+
+  &__t {
+    display: grid;
+    min-width: 0;
+
+    b {
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    small {
+      color: var(--ink-500);
+      font-size: 12px;
+    }
+  }
+
+  &__e {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  @include down(md) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .line__q {
+      grid-row: 2;
+    }
+  }
+}
+
+.find {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+
+  .vd-search {
+    width: calc(100% - 20px);
+    min-width: 0;
+    margin: 10px;
+  }
+}
+
+// One item found at the source branch: the whole row adds it.
+.match {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  > svg {
+    width: 18px;
+    height: 18px;
+    color: var(--pine-600);
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--butter-100);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: -3px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &__q {
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+}
+
+.hint {
+  margin: 0;
+  color: var(--ink-500);
+  font-size: 13px;
+
+  .find & {
+    padding: 12px 14px;
+    border-top: 1px solid var(--line);
+  }
+}

@@ -104,8 +104,9 @@ describe('StockHistoryPage', () => {
         move('1', { movementType: 'Sale', reason: null }),
         move('2', { note: 'fell' }),
         move('3', { reason: 'Monthly count' }),
+        move('4', { movementType: 'TransferOut', reason: null }),
       ],
-      3,
+      4,
     );
     expect(asked).toMatchObject({
       orderDescending: 'true',
@@ -116,6 +117,7 @@ describe('StockHistoryPage', () => {
     expect(rows()[0].querySelector('a')!.getAttribute('href')).toBe('/sales/r-1/receipt');
     expect(rows()[1].textContent).toContain('reasons.damaged');
     expect(rows()[1].textContent).toContain('fell');
+    expect(rows()[3].querySelector('a')!.getAttribute('href')).toBe('/transfers/r-4');
     // A draft adjustment's own words.
     expect(rows()[2].textContent).toContain('Monthly count');
     expect(more()).toBeNull();

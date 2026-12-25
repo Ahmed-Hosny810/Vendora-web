@@ -12,10 +12,10 @@
   list-style: none;
 }
 
-// One method per row: grip · icon · name · reference · order · status · edit
+// One method per row: grip · icon · name · reference · status · actions
 .slot {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto auto auto auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 16px;
   padding: 14px 16px;
@@ -32,8 +32,7 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 10px 12px;
 
-    .grip,
-    .order {
+    .grip {
       display: none;
     }
 
@@ -107,16 +106,35 @@
   font: 500 12px/1.2 var(--font-mono);
 }
 
-.order {
-  width: 64px;
-  color: var(--ink-500);
-  font: 600 12px/1 var(--font-mono);
-  text-align: center;
-}
-
 .acts {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
+
+  [aria-disabled='true'] {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+// Turned off: cashiers don't see it.
+.slot--off .ic,
+.slot--off .name {
+  opacity: 0.55;
+}
+
+// "Quick add: + Card + InstaPay"
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  span {
+    color: var(--ink-700);
+    font-size: 14px;
+  }
 }
 
 .note {

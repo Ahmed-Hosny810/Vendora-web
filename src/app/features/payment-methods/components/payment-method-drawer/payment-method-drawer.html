@@ -16,10 +16,10 @@
   <fieldset class="vd-drawer__body body" [disabled]="saving()">
     <legend class="vd-sr">{{ data.method ? t('editTitle') : t('addTitle') }}</legend>
 
-    @if (status() === 'failed') {
+    @if (status() !== 'idle' && status() !== 'saving') {
       <div class="vd-banner vd-banner--danger" role="alert">
         <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
-        <span class="vd-banner__body">{{ t('errors.failed') }}</span>
+        <span class="vd-banner__body">{{ t('errors.' + status()) }}</span>
       </div>
     }
 
@@ -45,6 +45,7 @@
           dir="auto"
           [placeholder]="t('namePlaceholder')"
           [formField]="methodForm.name"
+          (blur)="suggestCode()"
           [attr.aria-invalid]="nameError() ? true : null"
           [attr.aria-describedby]="nameError() ? 'pm-name-error' : null"
         />
@@ -99,37 +100,19 @@
       />
     </label>
 
-    <label class="vd-choice toggle">
-      <b id="pm-ref-label">{{ t('reference') }}</b>
-      <span id="pm-ref-text">{{ t('referenceText') }}</span>
-      <input
-        type="checkbox"
-        role="switch"
-        aria-labelledby="pm-ref-label"
-        aria-describedby="pm-ref-text"
-        [formField]="methodForm.requiresReference"
-      />
-    </label>
-
-    <div class="vd-field">
-      <label class="vd-field__label" for="pm-order">{{ t('sortOrder') }}</label>
-      <input
-        id="pm-order"
-        class="vd-input"
-        type="number"
-        inputmode="numeric"
-        dir="ltr"
-        [formField]="methodForm.sortOrder"
-        [attr.aria-invalid]="orderError() ? true : null"
-        [attr.aria-describedby]="orderError() ? 'pm-order-error pm-order-hint' : 'pm-order-hint'"
-      />
-      @if (orderError()) {
-        <p id="pm-order-error" class="vd-field__error">
-          <svg lucideCircleExclamationPoint aria-hidden="true"></svg>{{ t('errors.sortOrder') }}
-        </p>
-      }
-      <p id="pm-order-hint" class="vd-field__hint">{{ t('sortOrderHint') }}</p>
-    </div>
+    @if (!model().isCash) {
+      <label class="vd-choice toggle">
+        <b id="pm-ref-label">{{ t('reference') }}</b>
+        <span id="pm-ref-text">{{ t('referenceText') }}</span>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-labelledby="pm-ref-label"
+          aria-describedby="pm-ref-text"
+          [formField]="methodForm.requiresReference"
+        />
+      </label>
+    }
   </fieldset>
 
   <footer class="vd-drawer__foot">
