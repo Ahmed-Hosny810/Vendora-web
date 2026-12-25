@@ -23,10 +23,11 @@ import { LoadError } from '../../../shared/components/app';
 import { injectDrawer, ToastService, VdButton } from '../../../shared/components/ui';
 import { currentSubscription } from '../../../shared/mappers/billing';
 import { toProduct, toVariant, toVariantRequest } from '../../../shared/mappers/product';
+import { ProductStock } from '../../inventory/components/product-stock/product-stock';
 import { ProductThumb } from '../components/product-thumb/product-thumb';
 import { ShelfTag } from '../components/shelf-tag/shelf-tag';
 import { VariantDrawer, VariantDrawerData } from '../components/variant-drawer/variant-drawer';
-import { duplicateField } from '../product-errors';
+import { duplicateField, hasProductStock } from '../product-errors';
 import { formatMoney, Variant, VariantForm, VariantSaveResult } from '../products.models';
 
 type Tab = 'details' | 'variants' | 'stock';
@@ -43,6 +44,7 @@ type Tab = 'details' | 'variants' | 'stock';
     TranslocoDirective,
     VdButton,
     LoadError,
+    ProductStock,
     ProductThumb,
     ShelfTag,
     LucideLayers,
@@ -184,6 +186,7 @@ export class ProductDetailsPage {
       this.toast.success(this.t('variantSaved'));
       return 'saved';
     } catch (error) {
+      if (hasProductStock(error)) return 'hasStock';
       const field = duplicateField(error);
       return field ? `${field}Taken` : 'failed';
     }

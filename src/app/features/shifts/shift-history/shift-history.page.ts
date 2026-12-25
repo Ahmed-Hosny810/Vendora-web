@@ -1,30 +1,26 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import { LucideHistory, LucideMonitor, LucideSearch } from '@lucide/angular';
+import { map, switchMap } from 'rxjs';
 
 import { LanguageService } from '../../../core/i18n';
+import { CashierShiftsService } from '../../../core/services/sales/cashier-shifts/cashier-shifts.service';
 import { AppSession } from '../../../core/session';
 import { AppShell } from '../../../layouts/app-layout/app-shell';
 import { KpiCard, LoadError, PageHead, SkeletonRows } from '../../../shared/components/app';
 import { VdButton } from '../../../shared/components/ui';
+import { toShift } from '../../../shared/mappers/shift';
 import { ShiftTable } from '../components/shift-table/shift-table';
-import { formatCash, shiftDiff, ShiftListItem, ShiftPeriod } from '../shifts.models';
+import { injectShiftNames } from '../shift-names';
+import { formatCash, periodStart, Shift, shiftDiff, ShiftPeriod } from '../shifts.models';
 
 type StateFilter = 'all' | 'open' | 'closed' | 'short';
 
 /**
  * Shift history (/shifts): every shift at the branch picked in the top bar,
- * for a period. Managers see everyone's shifts; a cashier sees their own.
- * Linked from "Shift history" after closing a shift.
+ * for a period (by when they were opened). Owners and admins open one to close it for its cashier.
  */
 @Component({
   selector: 'app-shift-history-page',
@@ -52,16 +48,39 @@ export class ShiftHistoryPage {
   protected readonly lang = inject(LanguageService).lang;
   protected readonly cash = formatCash;
 
-  // ---------- Set by your logic ----------
-  protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
-  /** Newest first. */
-  protected readonly shifts = signal<ShiftListItem[]>([]);
-
   // ---------- Filters ----------
   protected readonly period = signal<ShiftPeriod>('week');
   protected readonly periods: ShiftPeriod[] = ['today', 'week', 'month'];
   protected readonly stateFilter = signal<StateFilter>('all');
   protected readonly states: StateFilter[] = ['all', 'open', 'closed', 'short'];
+
+  private readonly api = inject(CashierShiftsService);
+  private readonly loadNames = injectShiftNames();
+  protected readonly data = rxResource({
+    params: () => {
+      const branchId = this.session.branchId();
+      return branchId ? { branchId, period: this.period() } : undefined;
+    },
+    stream: ({ params: { branchId, period } }) =>
+      this.api
+        .list({ branchId, fromUtc: periodStart(period).toISOString() })
+        .pipe(
+          switchMap((list) =>
+            this.loadNames(list).pipe(map((names) => list.map((dto) => toShift(dto, names)))),
+          ),
+        ),
+  });
+  protected readonly status = computed<'loading' | 'ready' | 'error'>(() => {
+    if (this.data.error()) return 'error';
+    // No active branch: nothing to load, so an empty list.
+    const noBranch = !this.session.branchId() && this.session.branchesLoaded();
+    return this.data.hasValue() || noBranch ? 'ready' : 'loading';
+  });
+  /** Newest first. */
+  protected readonly shifts = computed<Shift[]>(() =>
+    this.data.hasValue() ? this.data.value() : [],
+  );
+
   /** Cashier or terminal (on the loaded list). */
   protected readonly query = signal('');
 
@@ -84,30 +103,19 @@ export class ShiftHistoryPage {
     const list = this.shifts();
     const diffs = list.map(shiftDiff).filter((d): d is number => d !== null);
     const short = diffs.filter((d) => d < 0);
+    const over = diffs.filter((d) => d > 0);
+    const total = (amounts: number[]) => Math.abs(amounts.reduce((sum, d) => sum + d, 0));
     return {
       count: list.length,
       open: list.filter((s) => !s.closedAt).length,
-      net: list.reduce((sum, s) => sum + s.netSales, 0),
       shortCount: short.length,
-      shortTotal: Math.abs(short.reduce((sum, d) => sum + d, 0)),
+      shortTotal: total(short),
+      overCount: over.length,
+      overTotal: total(over),
     };
   });
 
   constructor() {
     inject(AppShell).setTitle('shifts');
-    // Reload when the period or the branch in the top bar changes.
-    effect(() => {
-      this.period();
-      this.session.branchId();
-      untracked(() => this.load());
-    });
-  }
-
-  protected load(): void {
-    // TODO(you): load the shifts of this.period() at this.session.branchId().
-    //  Cashiers: only their own shifts (the API may already do this).
-    //  - before: this.status.set('loading')
-    //  - success: this.shifts.set(list); this.status.set('ready')
-    //  - failure: this.status.set('error')
   }
 }

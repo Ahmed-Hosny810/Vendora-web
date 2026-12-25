@@ -35,15 +35,16 @@
     "errors": {
       "branch": "Choose a branch.",
       "terminal": "Choose a terminal.",
-      "openingCash": "Enter 0 or more.",
-      "branchRemoved": "{{name}} is inactive, so it isn’t available for shifts. It was removed from the list.",
-      "terminalBusy": "{{terminal}} is in use by {{name}}’s shift. Choose another terminal or ask a manager.",
-      "failed": "We couldn’t open the shift. Check your connection and try again."
+      "openingCash": "Enter 0 or more, with up to 2 decimals.",
+      "terminalBusy": "{{terminal}} is already in use by another shift. Choose another terminal, or close that shift first.",
+      "failed": "We couldn’t open the shift. Check your connection and try again.",
+      "terminalGone": "This terminal can’t be used any more. Choose another one.",
+      "terminals": "We couldn’t load the terminals."
     }
   },
   "close": {
     "title": "Close shift",
-    "text": "Review the totals, count the drawer, then close. You can’t take payments on a closed shift.",
+    "text": "Count the drawer, then close. You can’t take payments on a closed shift.",
     "loading": "Loading your shift…",
     "errorTitle": "We couldn’t load your shift",
     "errorText": "Check your connection and try again.",
@@ -52,8 +53,6 @@
     "counted": "Counted closing cash",
     "egp": "EGP",
     "countedHint": "Count every note and coin, then enter the total.",
-    "note": "Note",
-    "optional": "Optional",
     "backToPos": "Back to POS",
     "close": "Close shift",
     "kind": {
@@ -62,40 +61,34 @@
       "overage": "Cash overage"
     },
     "diffText": {
-      "balanced": "The drawer matches the expected cash.",
-      "shortage": "The drawer has {{amount}} EGP less than expected. Recount, or add a note explaining it.",
-      "overage": "The drawer has {{amount}} EGP more than expected. Recount, or add a note explaining it."
+      "balanced": "The drawer matches the expected {{expected}} EGP.",
+      "shortage": "Less than the expected {{expected}} EGP. It’s recorded with this shift.",
+      "overage": "More than the expected {{expected}} EGP. It’s recorded with this shift."
     },
     "summary": "Shift summary",
     "cashier": "Cashier",
     "branchTerminal": "Branch and terminal",
     "openedAt": "Opened at",
-    "drawerCash": "Drawer cash",
     "openingCash": "Opening cash",
-    "cashReceipts": "Retained cash receipts",
-    "cashRefunds": "Cash refunds paid by this shift",
-    "expected": "Expected cash",
-    "notInDrawer": "Not in the drawer",
-    "blockedTitle": "Finish these before closing",
-    "blockedText": "This shift has operations that aren’t finished. Open each one to resolve it, then come back.",
     "closedTitle": "Shift closed",
     "closedText": "This summary is read-only. No more payments can be taken on this shift.",
-    "recordedNote": "Recorded with your note: “{{note}}”",
-    "recorded": {
-      "balanced": "The drawer matched the expected cash.",
-      "shortage": "Recorded without a note.",
-      "overage": "Recorded without a note."
-    },
     "history": "Shift history",
     "print": "Print summary",
     "signOut": "Sign out",
     "noShiftTitle": "No shift is open",
-    "noShiftText": "Open a shift on this terminal before you sell or close one.",
+    "noShiftText": "Open a shift before you sell or close one.",
     "openShift": "Open shift",
     "errors": {
-      "counted": "Enter the cash you counted (0 or more).",
-      "failed": "We couldn’t close the shift. Check your connection and try again."
-    }
+      "counted": "Enter the cash you counted: 0 or more, with up to 2 decimals.",
+      "failed": "We couldn’t close the shift. Check your connection and try again.",
+      "unfinished": "Some sales on this shift aren’t finished. Complete or cancel them, then close.",
+      "changed": "This shift changed in the meantime. We loaded it again: check it, then close."
+    },
+    "expectedAfter": "The expected cash and the difference show after you close.",
+    "shortTitle": "There’s less cash than expected",
+    "shortText": "Count the drawer again. If the number is right, you can close anyway and the shortage is recorded.",
+    "countAgain": "Count again",
+    "closeAnyway": "Close anyway"
   },
   "receipt": {
     "title": "SHIFT SUMMARY",
@@ -109,15 +102,14 @@
     "balanced": "Difference",
     "shortage": "Shortage",
     "overage": "Overage",
-    "stamp": "CLOSED"
+    "stamp": "CLOSED",
+    "nonCash": "Not cash"
   },
   "table": {
     "shift": "Terminal",
     "cashier": "Cashier",
     "opened": "Opened",
     "closed": "Closed",
-    "sales": "Sales",
-    "net": "Net sales (EGP)",
     "difference": "Cash difference",
     "actions": "Actions",
     "openNow": "Open now",
@@ -126,7 +118,9 @@
     "overage": "Over",
     "view": "View",
     "viewLabel": "View the {{terminal}} shift of {{cashier}}",
-    "length": "{{time}} h long"
+    "length": "{{time}} h long",
+    "expected": "Expected (EGP)",
+    "counted": "Counted (EGP)"
   },
   "history": {
     "title": "Shift history",
@@ -143,11 +137,12 @@
       "countHint": "In this period",
       "open": "Open now",
       "openHint": "Not counted yet",
-      "net": "Net sales",
-      "egp": "EGP",
       "short": "Short shifts",
       "shortHint": "{{amount}} EGP missing in total",
-      "shortNone": "Every drawer matched"
+      "shortNone": "Every drawer matched",
+      "over": "Shifts with extra cash",
+      "overHint": "{{amount}} EGP extra in total",
+      "overNone": "No extra cash"
     },
     "loading": "Loading shifts…",
     "errorTitle": "Couldn't load the shifts",
@@ -173,11 +168,9 @@
     "closed": "Closed",
     "openNow": "Open now",
     "print": "Print summary",
-    "openText": "This shift is still open. Its cash is counted and its summary printed when the cashier closes it.",
+    "openText": "This shift is still open. If the cashier left without closing it, count the drawer and close it here.",
     "sales": "Sales",
-    "salesHint": "Completed sales",
-    "net": "Net sales",
-    "egp": "EGP",
+    "salesHint": "EGP, all payment methods",
     "duration": "Length",
     "openFor": "Open for",
     "durationHint": "Hours and minutes",
@@ -192,10 +185,10 @@
       "shortage": "Cash shortage",
       "overage": "Cash overage"
     },
-    "note": "Note: “{{note}}”",
-    "noNote": "Closed without a note.",
-    "other": "Other payment methods",
-    "noOther": "Only cash was taken on this shift.",
-    "printed": "Printed summary"
+    "other": "Not cash",
+    "printed": "Printed summary",
+    "close": "Close this shift",
+    "cancel": "Cancel",
+    "otherHint": "EGP, card, wallet and others"
   }
 }

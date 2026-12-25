@@ -3,12 +3,18 @@
     <!-- ================= Owner / admin ================= -->
     <div class="ph">
       <div class="ph__t">
-        <h1>
-          {{
-            anyDone() ? t('progress', { name: firstName() }) : t('welcome', { name: firstName() })
-          }}
-        </h1>
-        <p>{{ anyDone() ? t('progressText') : t('welcomeText') }}</p>
+        @if (setupLoading()) {
+          <span class="vd-sr" role="status">{{ t('checking') }}</span>
+          <span class="vd-skeleton title-sk" aria-hidden="true"></span>
+          <span class="vd-skeleton text-sk" aria-hidden="true"></span>
+        } @else {
+          <h1>
+            {{
+              anyDone() ? t('progress', { name: firstName() }) : t('welcome', { name: firstName() })
+            }}
+          </h1>
+          <p>{{ anyDone() ? t('progressText') : t('welcomeText') }}</p>
+        }
       </div>
       <a vdButton routerLink="/pos" class="ph__btn">
         <svg lucideMonitor aria-hidden="true"></svg>{{ t('openPos') }}
@@ -16,7 +22,14 @@
     </div>
 
     <div class="hero">
-      @if (!setupComplete()) {
+      @if (setupLoading()) {
+        <div class="tape-sk" aria-hidden="true">
+          <span class="vd-skeleton"></span>
+          @for (task of setupTasks; track task) {
+            <div><span class="vd-skeleton"></span></div>
+          }
+        </div>
+      } @else if (!setupComplete()) {
         <app-setup-checklist [done]="session.setupDone()" [justDone]="justDone()" />
       }
       <div class="side">
@@ -87,12 +100,6 @@
               <dt>{{ t('cashier.when') }}</dt>
               <dd>
                 <bdi>{{ s.terminalName }}</bdi> · <bdi>{{ dateTime(s.openedAt, lang()) }}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt>{{ t('cashier.sales') }}</dt>
-              <dd>
-                {{ s.salesCount }} · <bdi dir="ltr">{{ cash(s.netSales) }}</bdi>
               </dd>
             </div>
             <div>

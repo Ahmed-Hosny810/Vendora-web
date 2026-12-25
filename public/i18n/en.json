@@ -87,6 +87,12 @@
     "more": "More actions",
     "confirm": "Confirm"
   },
+  "pager": {
+    "label": "Pages",
+    "range": "{{first}}–{{last}} of {{total}}",
+    "previous": "Previous",
+    "next": "Next"
+  },
   "validation": {
     "required": "This field is required",
     "email": "Enter a valid email address",

@@ -18,10 +18,10 @@
 
   <fieldset class="vd-drawer__body body" [disabled]="saving()">
     <legend class="vd-sr">{{ data.variant ? t('editTitle') : t('addTitle') }}</legend>
-    @if (status() === 'failed') {
+    @if (status() === 'failed' || status() === 'hasStock') {
       <div class="vd-banner vd-banner--danger" role="alert">
         <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
-        <span class="vd-banner__body">{{ t('failed') }}</span>
+        <span class="vd-banner__body">{{ t(status()) }}</span>
       </div>
     }
 

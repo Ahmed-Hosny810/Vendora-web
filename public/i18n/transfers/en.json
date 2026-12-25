@@ -1,0 +1,128 @@
+{
+  "loading": "Loading transfers…",
+  "errorText": "Check your connection and try again.",
+  "tryAgain": "Try again",
+  "to": "to",
+  "status": {
+    "all": "All",
+    "draft": "Draft",
+    "requested": "Waiting for approval",
+    "approved": "Ready to send",
+    "sent": "On the way",
+    "partly": "Partly received",
+    "received": "Received",
+    "cancelled": "Cancelled"
+  },
+  "list": {
+    "title": "Transfers",
+    "text": "Goods moving from one branch to another.",
+    "new": "New transfer",
+    "errorTitle": "We couldn’t load the transfers",
+    "emptyTitle": "No transfers yet",
+    "emptyText": "When one branch runs low, move stock to it from another.",
+    "noMatch": "No transfers with this status.",
+    "cols": {
+      "number": "Transfer",
+      "route": "From and to",
+      "status": "Status",
+      "created": "Created"
+    }
+  },
+  "new": {
+    "title": "New transfer",
+    "text": "Pick what to move. Stock changes only when the goods are sent.",
+    "needsBranchesTitle": "You need two branches",
+    "needsBranchesText": "A transfer moves stock between two active branches. Add another one first.",
+    "toBranches": "Go to branches",
+    "branches": "Branches",
+    "fromId": "From",
+    "toId": "To",
+    "choose": "Choose…",
+    "items": "Items",
+    "available": "Available:",
+    "quantityOf": "Quantity of {{name}}",
+    "remove": "Remove {{name}}",
+    "search": "Product, variant or SKU",
+    "searchLabel": "Search the source branch’s stock",
+    "findFailed": "We couldn’t load the stock",
+    "findFailedText": "Check your connection and try again.",
+    "tryAgain": "Try again",
+    "noMatch": "No items match.",
+    "noStock": "Nothing was counted at this branch yet.",
+    "more": "There are more items. Search to find them.",
+    "chooseFrom": "Choose the branch to move from first.",
+    "cancel": "Cancel",
+    "save": "Request transfer",
+    "errors": {
+      "fromId": "Choose a branch.",
+      "toId": "Choose a branch.",
+      "same": "Choose a different branch from the one you’re moving from.",
+      "noLines": "Add at least one item.",
+      "min": "Enter more than 0.",
+      "whole": "Use a whole number — this unit can’t be split.",
+      "tooMany": "That’s more than the branch can send.",
+      "failed": "We couldn’t save the transfer. Check your connection and try again."
+    }
+  },
+  "details": {
+    "loading": "Loading the transfer…",
+    "errorTitle": "We couldn’t load this transfer",
+    "errorText": "Check your connection and try again.",
+    "tryAgain": "Try again",
+    "to": "to",
+    "created": "Created {{date}}",
+    "receivedOn": "Received {{date}}",
+    "steps": {
+      "label": "Transfer steps",
+      "requested": "Requested",
+      "approved": "Approved",
+      "sent": "Sent",
+      "received": "Received"
+    },
+    "next": {
+      "draft": "This transfer isn’t submitted yet. No stock has moved.",
+      "requested": "An owner or admin needs to approve this. No stock has moved.",
+      "approved": "Approved. Send the goods when they leave {{from}}.",
+      "sent": "The goods left {{from}}. When they reach {{to}}, enter what arrived.",
+      "partly": "Part of the goods reached {{to}}. Enter the rest when it arrives.",
+      "received": "Everything arrived at {{to}}.",
+      "cancelled": "This transfer was cancelled. No stock moved."
+    },
+    "submit": "Submit for approval",
+    "approve": "Approve",
+    "send": "Send goods",
+    "sendTitle": "Send the goods now?",
+    "sendText": "The stock at {{from}} goes down now. You can’t cancel the transfer after this.",
+    "cancel": "Cancel transfer",
+    "cancelTitle": "Cancel this transfer?",
+    "cancelText": "No stock has left {{from}}. You can’t reopen a cancelled transfer.",
+    "back": "Go back",
+    "receive": "Receive",
+    "receiveHint": "If something is missing, enter only what arrived. The rest stays on the way.",
+    "cols": {
+      "item": "Item",
+      "sku": "SKU",
+      "quantity": "Quantity",
+      "available": "Available at {{from}}",
+      "received": "Received so far",
+      "arrived": "Arrived now"
+    },
+    "short": "Not enough",
+    "arrivedOf": "How many {{name}} arrived",
+    "allHere": "All received",
+    "done": {
+      "request": "Transfer submitted",
+      "approve": "Transfer approved",
+      "dispatch": "Goods sent",
+      "receive": "Stock received",
+      "cancel": "Transfer cancelled"
+    },
+    "errors": {
+      "notEnough": "{{from}} doesn’t have enough free stock to send this. Some may be held for sales in progress.",
+      "changed": "This transfer or its stock changed in the meantime. We loaded the latest, so check it and try again.",
+      "failed": "That didn’t work. Check your connection and try again.",
+      "range": "Enter 0 to {{max}}.",
+      "whole": "Use a whole number."
+    }
+  }
+}

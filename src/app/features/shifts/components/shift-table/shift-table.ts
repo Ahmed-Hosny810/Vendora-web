@@ -15,13 +15,13 @@ import {
   formatCash,
   formatDuration,
   formatSigned,
+  Shift,
   shiftDiff,
-  ShiftListItem,
 } from '../../shifts.models';
 
 /**
- * Shifts as a table: terminal, cashier, opened / closed, sales and the cash
- * difference, with a link to each shift's page. Used by Shift history and
+ * Shifts as a table: terminal, cashier, opened / closed, the cash count and
+ * the difference, with a link to each shift's page. Used by Shift history and
  * by an employee's page (there without the cashier column).
  * Needs the "shifts" translations (provideTranslocoScope('shifts')).
  *
@@ -37,7 +37,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShiftTable {
-  readonly shifts = input.required<ShiftListItem[]>();
+  readonly shifts = input.required<Shift[]>();
   readonly lang = input.required<string>();
   readonly hideCashier = input(false, { transform: booleanAttribute });
 

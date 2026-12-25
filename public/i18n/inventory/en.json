@@ -76,6 +76,9 @@
     "tryAgain": "Try again",
     "emptyTitle": "Nothing counted yet",
     "emptyText": "Record your opening stock to see what’s on hand here.",
+    "noBranchTitle": "No branch yet",
+    "noBranchText": "Stock is counted per branch. Add an active branch first.",
+    "toBranches": "Go to branches",
     "search": "Product, variant or SKU",
     "searchLabel": "Search inventory",
     "filters": {
@@ -133,6 +136,8 @@
     "optional": "Optional",
     "result": "After this change",
     "negative": "This takes stock below zero.",
+    "reserved": "{{quantity}} are held for sales in progress, so stock can’t go below that.",
+    "saved": "Stock updated",
     "cancel": "Cancel",
     "save": "Save adjustment",
     "errors": {
@@ -140,7 +145,9 @@
       "minSet": "Enter 0 or more.",
       "whole": "Use a whole number — this unit can’t be split.",
       "note": "Say what happened.",
-      "belowZero": "There isn’t that much on hand. Lower the quantity, or set the counted amount instead.",
+      "notEnough": "There isn’t that much free. Some may be held for sales in progress. Lower the quantity.",
+      "changed": "The stock changed while saving. Press Save again.",
+      "changedCount": "The stock changed since you opened this, for example by a sale. Close it, check the new quantity and count again.",
       "failed": "We couldn’t save the adjustment. Check your connection and try again."
     }
   },
@@ -165,15 +172,21 @@
       "sale": "Sale",
       "return": "Return",
       "adjustment": "Adjustment",
-      "opening": "Opening count"
+      "opening": "Opening count",
+      "transferIn": "Transfer in",
+      "transferOut": "Transfer out"
     },
+    "viewSale": "View receipt",
+    "viewTransfer": "View transfer",
+    "notCountedTitle": "No stock record at this branch",
+    "notCountedText": "This item hasn’t been counted here yet. Add its opening stock first.",
+    "toOpening": "Add opening stock",
     "emptyTitle": "No changes yet",
     "emptyText": "Sales, returns and adjustments of this item show here.",
     "noMatch": "No changes of this kind.",
     "cols": {
       "when": "When",
       "what": "What happened",
-      "by": "By",
       "change": "Change",
       "after": "On hand after"
     },
@@ -187,6 +200,34 @@
       "supplierReturn": "Returned to supplier",
       "count": "Stock count",
       "other": "Other"
+    }
+  },
+  "productStock": {
+    "loading": "Loading stock…",
+    "errorTitle": "We couldn’t load the stock",
+    "branch": "Branch",
+    "variant": "Variant",
+    "available": "Available",
+    "inactive": "Inactive branch",
+    "editLevel": "Edit level",
+    "editLevelLabel": "Edit the low-stock level: {{name}}",
+    "emptyText": "Add this product’s opening stock to see it at each branch.",
+    "note": "Only branches that counted this product are listed. Available is what isn’t held for sales in progress."
+  },
+  "threshold": {
+    "title": "Low-stock level",
+    "close": "Close",
+    "onHandAt": "On hand at {{branch}}:",
+    "level": "Warn when stock falls to",
+    "hint": "Only for this branch. 0 turns the warning off.",
+    "cancel": "Cancel",
+    "save": "Save level",
+    "saved": "Low-stock level saved",
+    "errors": {
+      "min": "Enter 0 or more.",
+      "whole": "Use a whole number — this unit can’t be split.",
+      "changed": "The stock changed while this was open. We loaded the latest quantity, so press Save again.",
+      "failed": "We couldn’t save the level. Check your connection and try again."
     }
   }
 }

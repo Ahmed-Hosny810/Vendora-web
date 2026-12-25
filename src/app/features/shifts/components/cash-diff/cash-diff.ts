@@ -16,7 +16,9 @@ import { CashDiffKind, formatSigned } from '../../shifts.models';
     @if (scale()) {
       <div class="scale" aria-hidden="true"><i [style.inset-inline-start.%]="needle()"></i></div>
     }
-    <p>{{ text() }}</p>
+    @if (text()) {
+      <p>{{ text() }}</p>
+    }
   `,
   styleUrl: './cash-diff.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

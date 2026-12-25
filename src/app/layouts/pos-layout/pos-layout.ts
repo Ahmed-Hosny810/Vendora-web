@@ -61,7 +61,12 @@ export class PosLayout {
   private readonly injector = inject(Injector);
   private readonly openDrawer = injectDrawer();
 
-  protected readonly closed = computed(() => this.shell.shift()?.closed ?? false);
+  protected readonly closed = computed(() => !!this.shell.closedShift());
+
+  constructor() {
+    // Opened directly (a cashier's bookmark, a refresh): the branches aren't loaded yet.
+    if (!this.session.branchesLoaded()) this.session.reloadWorkspace();
+  }
 
   /** "YS" */
   protected readonly initials = computed(() => {

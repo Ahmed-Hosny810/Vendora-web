@@ -56,9 +56,9 @@
             <dt>{{ t('openingCash') }}</dt>
             <dd class="mono" dir="ltr">{{ cash(shift.openingCash) }} {{ t('egp') }}</dd>
           </dl>
-          <button vdButton="primary" size="lg" block type="button" (click)="continueShift()">
+          <a vdButton="primary" size="lg" block routerLink="/pos">
             {{ t('continue') }}<svg lucideArrowRight class="dir" aria-hidden="true"></svg>
-          </button>
+          </a>
         } @else {
           <!-- Open a new shift -->
           <form class="form" novalidate (submit)="onSubmit($event)">
@@ -66,15 +66,18 @@
             <p class="lead">{{ t('text') }}</p>
             <ng-container *ngTemplateOutlet="who" />
 
-            @if (openStatus() === 'failed') {
+            @if (openStatus() === 'failed' || openStatus() === 'terminalGone') {
               <div class="vd-banner vd-banner--danger" role="alert">
                 <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
-                <span class="vd-banner__body">{{ t('errors.failed') }}</span>
+                <span class="vd-banner__body">{{ t('errors.' + openStatus()) }}</span>
               </div>
-            } @else if (removedBranch(); as name) {
-              <div class="vd-banner vd-banner--danger" role="status">
+            } @else if (terminalsData.error()) {
+              <div class="vd-banner vd-banner--danger" role="alert">
                 <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
-                <span class="vd-banner__body">{{ t('errors.branchRemoved', { name }) }}</span>
+                <span class="vd-banner__body">{{ t('errors.terminals') }}</span>
+                <button vdButton size="sm" type="button" (click)="terminalsData.reload()">
+                  {{ t('tryAgain') }}
+                </button>
               </div>
             }
 
@@ -119,16 +122,20 @@
                     "
                   >
                     <option value="" disabled>
-                      {{ branchTerminals().length ? t('choose') : t('noTerminals') }}
+                      {{
+                        terminalsData.hasValue() && !terminals().length
+                          ? t('noTerminals')
+                          : t('choose')
+                      }}
                     </option>
-                    @for (x of branchTerminals(); track x.id) {
+                    @for (x of terminals(); track x.id) {
                       <option [value]="x.id">{{ x.name }}</option>
                     }
                   </select>
-                  @if (terminalBusyBy(); as by) {
+                  @if (openStatus() === 'terminalBusy') {
                     <p id="so-terminal-error" class="vd-field__error">
                       <svg lucideCircleExclamationPoint aria-hidden="true"></svg
-                      >{{ t('errors.terminalBusy', { terminal: terminalLabel(), name: by }) }}
+                      >{{ t('errors.terminalBusy', { terminal: terminalLabel() }) }}
                     </p>
                   } @else if (errors().terminalId) {
                     <p id="so-terminal-error" class="vd-field__error">

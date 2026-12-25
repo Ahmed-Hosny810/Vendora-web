@@ -6,6 +6,7 @@ import { areaGuard } from './core/guards/areaGuard/area.guard';
 import { guestGuard } from './core/guards/guestGuard/guest.guard';
 import { paymentReturnGuard } from './core/guards/paymentReturnGuard/payment-return.guard';
 import { pendingTenantGuard } from './core/guards/pendingTenantGuard/pending-tenant.guard';
+import { openShiftGuard } from './core/guards/openShiftGuard/open-shift.guard';
 import { AppSession } from './core/session';
 
 export const routes: Routes = [
@@ -95,15 +96,17 @@ export const routes: Routes = [
     loadComponent: () => import('./layouts/pos-layout/pos-layout').then((m) => m.PosLayout),
     children: [
       {
-        // The selling screen. TODO(you): without an open shift, go to shift/open.
+        // The selling screen.
         path: '',
         pathMatch: 'full',
+        canActivate: [openShiftGuard],
         loadComponent: () =>
           import('./features/pos/pos-sale/pos-sale.page').then((m) => m.PosSalePage),
       },
       {
         // Paying for the sale in the basket.
         path: 'checkout',
+        canActivate: [openShiftGuard],
         loadComponent: () =>
           import('./features/pos/checkout/checkout.page').then((m) => m.CheckoutPage),
       },
@@ -355,13 +358,8 @@ export const routes: Routes = [
                     (m) => m.PaymentMethodsPage,
                   ),
               },
-              {
-                path: ':id',
-                loadComponent: () =>
-                  import('./features/payment-methods/payment-method-details/payment-method-details.page').then(
-                    (m) => m.PaymentMethodDetailsPage,
-                  ),
-              },
+              // TODO: ':id' (payment-method-details) joins once the POS takes payments: it shows
+              //  how much a method was used, and the backend can't list payments by method yet.
             ],
           },
           {
@@ -408,6 +406,33 @@ export const routes: Routes = [
                 loadComponent: () =>
                   import('./features/inventory/stock-history/stock-history.page').then(
                     (m) => m.StockHistoryPage,
+                  ),
+              },
+            ],
+          },
+          {
+            // Goods moving between branches.
+            path: 'transfers',
+            children: [
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./features/transfers/transfers-list/transfers-list.page').then(
+                    (m) => m.TransfersListPage,
+                  ),
+              },
+              {
+                path: 'new',
+                loadComponent: () =>
+                  import('./features/transfers/transfer-new/transfer-new.page').then(
+                    (m) => m.TransferNewPage,
+                  ),
+              },
+              {
+                path: ':id',
+                loadComponent: () =>
+                  import('./features/transfers/transfer-details/transfer-details.page').then(
+                    (m) => m.TransferDetailsPage,
                   ),
               },
             ],

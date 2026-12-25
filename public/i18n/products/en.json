@@ -38,13 +38,7 @@
     "edit": "Edit",
     "viewLabel": "View {{name}}",
     "editLabel": "Edit {{name}}",
-    "noMatch": "No products match your search.",
-    "pager": {
-      "label": "Pages of products",
-      "range": "{{first}}–{{last}} of {{total}}",
-      "previous": "Previous",
-      "next": "Next"
-    }
+    "noMatch": "No products match your search."
   },
   "form": {
     "addTitle": "Add product",
@@ -165,6 +159,7 @@
     "skuTaken": "This SKU is already used by another product or variant.",
     "barcodeTaken": "This barcode is already used by another product or variant.",
     "failed": "We couldn’t save the variant. Check your connection and try again.",
+    "hasStock": "This product still has stock, on hand or on its way in a transfer. Bring it to 0 in Inventory first, then add variants and count each one.",
     "cancel": "Cancel",
     "save": "Save variant"
   },
@@ -221,7 +216,6 @@
     "noVariantsTitle": "No variants yet",
     "noVariantsText": "Add a variant for each size or colour you sell, with its own price and codes.",
     "stockTitle": "Stock by branch",
-    "stockText": "Stock per branch shows here once you count opening stock.",
     "stockOff": "This product isn’t tracked, so it has no stock count."
   }
 }

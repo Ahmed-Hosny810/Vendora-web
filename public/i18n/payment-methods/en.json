@@ -9,18 +9,32 @@
     "tryAgain": "Try again",
     "cashDrawer": "Cash drawer",
     "reference": "Reference required",
-    "noReference": "No reference",
-    "order": "Order {{n}}",
     "active": "Active",
     "inactive": "Inactive",
     "edit": "Edit",
     "editLabel": "Edit {{name}}",
     "drag": "Drag to reorder",
-    "dragNote": "Drag the handle to change the order, or edit a method’s sort order.",
+    "dragNote": "The first one shows first at checkout. Drag to reorder, or use the arrows.",
     "emptyTitle": "No payment methods yet",
     "emptyText": "Add at least one so cashiers can take payments.",
-    "view": "View",
-    "viewLabel": "View {{name}}"
+    "referenceOptional": "Reference optional",
+    "up": "Move {{name}} up",
+    "down": "Move {{name}} down",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "turnOnLabel": "Turn on {{name}}",
+    "turnOffLabel": "Turn off {{name}}",
+    "noneActive": "Every method is turned off, so cashiers can’t take payments. Turn on at least one.",
+    "quick": "Add the usual ones with one click:",
+    "quickMore": "Quick add:",
+    "suggested": {
+      "CASH": "Cash",
+      "CARD": "Card",
+      "INSTAPAY": "InstaPay",
+      "WALLET": "Mobile wallet"
+    },
+    "saved": "Payment methods updated",
+    "failed": "That didn’t work. Check your connection and try again."
   },
   "drawer": {
     "addTitle": "Add payment method",
@@ -35,9 +49,7 @@
     "isCash": "Cash method",
     "isCashText": "Counts toward the cash drawer and gives change.",
     "reference": "Require reference number",
-    "referenceText": "Cashiers must enter the transaction reference from the other app or terminal.",
-    "sortOrder": "Sort order",
-    "sortOrderHint": "Lower numbers show first at checkout.",
+    "referenceText": "When this is off, cashiers can still type the reference or leave it empty.",
     "cancel": "Cancel",
     "save": "Save method",
     "errors": {
@@ -45,8 +57,9 @@
       "codeRequired": "Enter a code.",
       "codePattern": "Use letters, numbers, dashes or underscores only.",
       "codeTaken": "Another payment method already uses this code.",
-      "sortOrder": "Enter 0 or more.",
-      "failed": "We couldn’t save the payment method. Check your connection and try again."
+      "failed": "We couldn’t save the payment method. Check your connection and try again.",
+      "cashLocked": "This method was already used, so it can’t switch between cash and non-cash. Add a new method instead.",
+      "changed": "Someone else changed this method. Close this and open it again to see the latest."
     }
   },
   "details": {

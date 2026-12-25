@@ -18,6 +18,8 @@
     "paymentMethod": "طريقة الدفع",
     "notifications": "الإشعارات",
     "stockHistory": "سجل المخزون",
+    "newTransfer": "تحويل جديد",
+    "transfer": "تحويل",
     "payment": "الدفع"
   },
   "mainNav": "القائمة الرئيسية",
@@ -34,6 +36,7 @@
     "units": "الوحدات",
     "taxRates": "نسب الضريبة",
     "inventory": "المخزون",
+    "transfers": "التحويلات",
     "branches": "الفروع والأجهزة",
     "employees": "الموظفين",
     "reports": "التقارير",

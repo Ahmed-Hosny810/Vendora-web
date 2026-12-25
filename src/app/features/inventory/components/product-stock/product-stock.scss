@@ -1,0 +1,35 @@
+:host {
+  display: grid;
+  // Lets the table scroll sideways on a phone instead of widening the page.
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.sub {
+  display: block;
+  color: var(--ink-500);
+  font-size: 12px;
+}
+
+// "6 pc" stays on one line.
+td.num {
+  white-space: nowrap;
+}
+
+.unit {
+  margin-inline-start: 3px;
+  color: var(--ink-500);
+  font-size: 11px;
+}
+
+.note {
+  margin: 0;
+  color: var(--ink-500);
+  font-size: 12px;
+
+  a {
+    color: var(--pine-600);
+    font-weight: 600;
+  }
+}

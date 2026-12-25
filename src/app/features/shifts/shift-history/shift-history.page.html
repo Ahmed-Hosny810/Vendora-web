@@ -20,7 +20,6 @@
     <div class="kpis">
       <app-kpi-card [label]="t('kpi.count')" [value]="kpis().count" [hint]="t('kpi.countHint')" />
       <app-kpi-card [label]="t('kpi.open')" [value]="kpis().open" [hint]="t('kpi.openHint')" />
-      <app-kpi-card [label]="t('kpi.net')" [value]="cash(kpis().net)" [hint]="t('kpi.egp')" />
       <app-kpi-card
         [label]="t('kpi.short')"
         [value]="kpis().shortCount"
@@ -28,6 +27,15 @@
           kpis().shortCount
             ? t('kpi.shortHint', { amount: cash(kpis().shortTotal) })
             : t('kpi.shortNone')
+        "
+      />
+      <app-kpi-card
+        [label]="t('kpi.over')"
+        [value]="kpis().overCount"
+        [hint]="
+          kpis().overCount
+            ? t('kpi.overHint', { amount: cash(kpis().overTotal) })
+            : t('kpi.overNone')
         "
       />
     </div>
@@ -43,7 +51,7 @@
           [title]="t('errorTitle')"
           [text]="t('errorText')"
           [retryLabel]="t('tryAgain')"
-          (retry)="load()"
+          (retry)="data.reload()"
         />
       }
       @default {

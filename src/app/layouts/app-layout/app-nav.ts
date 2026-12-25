@@ -13,6 +13,7 @@ import {
   LucideSlidersVertical,
   LucideStore,
   LucideTag,
+  LucideTruck,
   LucideUserPlus,
   LucideUsers,
   LucideWallet,
@@ -70,7 +71,10 @@ export const APP_NAV: NavGroup[] = [
   },
   {
     key: 'stock',
-    items: [{ key: 'inventory', icon: LucidePackage, link: '/inventory', roles: STOCK }],
+    items: [
+      { key: 'inventory', icon: LucidePackage, link: '/inventory', roles: STOCK },
+      { key: 'transfers', icon: LucideTruck, link: '/transfers', roles: STOCK },
+    ],
   },
   {
     key: 'business',

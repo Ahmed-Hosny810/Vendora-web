@@ -1,0 +1,209 @@
+<ng-container *transloco="let t; read: 'transfers.details'">
+  @switch (status()) {
+    @case ('loading') {
+      <span class="vd-skeleton" style="height: 72px; width: 50%" aria-hidden="true"></span>
+      <span class="vd-skeleton" style="height: 300px" aria-hidden="true"></span>
+      <span class="vd-sr" role="status">{{ t('loading') }}</span>
+    }
+    @case ('error') {
+      <div class="vd-tablewrap">
+        <app-load-error
+          [title]="t('errorTitle')"
+          [text]="t('errorText')"
+          [retryLabel]="t('tryAgain')"
+          (retry)="load()"
+        />
+      </div>
+    }
+    @default {
+      @if (transfer(); as x) {
+        <div class="head">
+          <div class="head__t">
+            <h1>
+              <bdi>{{ branchName()(x.fromBranchId) }}</bdi>
+              <svg lucideArrowRight class="vd-flip-rtl" aria-hidden="true"></svg>
+              <span class="vd-sr">{{ t('to') }}</span>
+              <bdi>{{ branchName()(x.toBranchId) }}</bdi>
+            </h1>
+            <p>
+              <bdi class="mono">{{ x.number }}</bdi>
+              <app-transfer-status [status]="x.status" />
+              <span>{{ t('created', { date: dateTime(x.createdAt, lang()) }) }}</span>
+              @if (x.receivedAt) {
+                <span>{{ t('receivedOn', { date: dateTime(x.receivedAt, lang()) }) }}</span>
+              }
+            </p>
+          </div>
+          <div class="acts">
+            @if (before() && session.isManager()) {
+              <button
+                vdButton
+                type="button"
+                [loading]="running() === 'cancel'"
+                [disabled]="running() !== null"
+                (click)="cancel()"
+              >
+                {{ t('cancel') }}
+              </button>
+            }
+            @switch (x.status) {
+              @case ('draft') {
+                <button
+                  vdButton="primary"
+                  type="button"
+                  [loading]="running() === 'request'"
+                  (click)="submit()"
+                >
+                  <svg lucideSend aria-hidden="true"></svg>{{ t('submit') }}
+                </button>
+              }
+              @case ('requested') {
+                @if (session.isManager()) {
+                  <button
+                    vdButton="primary"
+                    type="button"
+                    [loading]="running() === 'approve'"
+                    (click)="approve()"
+                  >
+                    <svg lucideCheck aria-hidden="true"></svg>{{ t('approve') }}
+                  </button>
+                }
+              }
+              @case ('approved') {
+                <button
+                  vdButton="primary"
+                  type="button"
+                  [loading]="running() === 'dispatch'"
+                  (click)="send()"
+                >
+                  <svg lucideTruck aria-hidden="true"></svg>{{ t('send') }}
+                </button>
+              }
+            }
+          </div>
+        </div>
+
+        @if (x.status !== 'cancelled') {
+          <app-step-line
+            [steps]="[t('steps.requested'), t('steps.approved'), t('steps.sent'), t('steps.received')]"
+            [current]="current()"
+            [label]="t('steps.label')"
+          />
+        }
+
+        @if (problem(); as p) {
+          <div class="vd-banner vd-banner--danger" role="alert">
+            <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
+            <span class="vd-banner__body">{{
+              t('errors.' + p, { from: branchName()(x.fromBranchId) })
+            }}</span>
+          </div>
+        }
+
+        <p class="next">
+          {{
+            t('next.' + x.status, {
+              from: branchName()(x.fromBranchId),
+              to: branchName()(x.toBranchId),
+            })
+          }}
+        </p>
+
+        <form class="vd-tablewrap" novalidate (submit)="receive($event)">
+          <div class="vd-tablescroll">
+            <table class="vd-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('cols.item') }}</th>
+                  <th scope="col">{{ t('cols.sku') }}</th>
+                  <th scope="col" class="num">{{ t('cols.quantity') }}</th>
+                  @if (before()) {
+                    <th scope="col" class="num">
+                      {{ t('cols.available', { from: branchName()(x.fromBranchId) }) }}
+                    </th>
+                  } @else if (x.status !== 'cancelled') {
+                    <th scope="col" class="num">{{ t('cols.received') }}</th>
+                  }
+                  @if (onTheWay()) {
+                    <th scope="col">{{ t('cols.arrived') }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of x.items; track item.id) {
+                  <tr>
+                    <td>
+                      <b>{{ item.name }}</b>
+                      @if (item.variantName) {
+                        <small class="sub">{{ item.variantName }}</small>
+                      }
+                    </td>
+                    <td class="mono">
+                      <bdi>{{ item.sku || '—' }}</bdi>
+                    </td>
+                    <td class="num">
+                      <b>{{ qty(item.quantity) }}</b> <span class="unit">{{ item.unitSymbol }}</span>
+                    </td>
+                    @if (before()) {
+                      <td class="num" [class.short]="isShort(item)">
+                        {{ qty(item.available) }}
+                        @if (isShort(item)) {
+                          <small class="sub">{{ t('short') }}</small>
+                        }
+                      </td>
+                    } @else if (x.status !== 'cancelled') {
+                      <td class="num">{{ qty(item.received) }}</td>
+                    }
+                    @if (onTheWay()) {
+                      @let error = arrivedError(item);
+                      <td class="arrived">
+                        @if (item.remaining > 0) {
+                          <input
+                            class="vd-input mono"
+                            type="number"
+                            min="0"
+                            dir="ltr"
+                            [max]="item.remaining"
+                            [step]="item.allowFractions ? 'any' : 1"
+                            [attr.inputmode]="item.allowFractions ? 'decimal' : 'numeric'"
+                            [value]="arrived()[item.id]"
+                            [disabled]="running() !== null"
+                            (input)="setArrived(item, $any($event.target).value)"
+                            [attr.aria-label]="t('arrivedOf', { name: item.name })"
+                            [attr.aria-invalid]="error ? true : null"
+                          />
+                          @if (error) {
+                            <small class="err" role="alert">{{
+                              t('errors.' + error, { max: qty(item.remaining) })
+                            }}</small>
+                          }
+                        } @else {
+                          <span class="all"
+                            ><svg lucideCheck aria-hidden="true"></svg>{{ t('allHere') }}</span
+                          >
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (onTheWay()) {
+            <div class="foot">
+              <span>{{ t('receiveHint') }}</span>
+              <button
+                vdButton="primary"
+                type="submit"
+                [disabled]="!canReceive()"
+                [loading]="running() === 'receive'"
+              >
+                <svg lucideCheck aria-hidden="true"></svg>{{ t('receive') }}
+              </button>
+            </div>
+          }
+        </form>
+      }
+    }
+  }
+</ng-container>

@@ -1,0 +1,73 @@
+@use 'abstracts' as *;
+@use '../../../../shared/styles/app-forms' as forms;
+@use '../../shifts' as shifts;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.card {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--paper-50);
+  @include forms.field-bits;
+
+  &__h {
+    margin: 0;
+    font: 700 18px/1.2 var(--font-display);
+
+    :host-context(:lang(ar)) & {
+      font-family: 'Alexandria', var(--font-display);
+    }
+  }
+}
+
+.cashin {
+  @include shifts.cash-input;
+}
+
+// "There's less cash than expected": count again, or close anyway.
+.short {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px solid var(--warning-fg);
+  border-radius: var(--radius-md);
+  background: var(--warning-bg);
+
+  > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--warning-fg);
+  }
+
+  &__t {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  p {
+    margin: 0;
+    color: var(--ink-700);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  &__acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+}
+
+.foot {
+  @include forms.foot;
+}

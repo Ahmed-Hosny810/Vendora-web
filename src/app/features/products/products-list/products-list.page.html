@@ -158,30 +158,14 @@
                 </tbody>
               </table>
             </div>
-            @if (range(); as r) {
-              <nav class="pager" [attr.aria-label]="t('pager.label')">
-                <span role="status">{{ t('pager.range', r) }}</span>
-                <button
-                  vdButton
-                  size="sm"
-                  type="button"
-                  [disabled]="refreshing() || pageNumber() === 1"
-                  (click)="pageNumber.set(pageNumber() - 1)"
-                >
-                  <svg lucideChevronLeft class="vd-flip-rtl" aria-hidden="true"></svg
-                  >{{ t('pager.previous') }}
-                </button>
-                <button
-                  vdButton
-                  size="sm"
-                  type="button"
-                  [disabled]="refreshing() || pageNumber() >= lastPage()"
-                  (click)="pageNumber.set(pageNumber() + 1)"
-                >
-                  {{ t('pager.next')
-                  }}<svg lucideChevronRight class="vd-flip-rtl" aria-hidden="true"></svg>
-                </button>
-              </nav>
+            @if (shown(); as page) {
+              <app-pager
+                [page]="page.pageNumber"
+                [pageSize]="pageSize"
+                [total]="page.total"
+                [busy]="refreshing()"
+                (pageChange)="pageNumber.set($event)"
+              />
             }
           } @else {
             <p class="no-match" role="status">{{ t('noMatch') }}</p>

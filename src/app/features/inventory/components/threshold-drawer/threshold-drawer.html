@@ -1,0 +1,76 @@
+<form
+  class="vd-drawer"
+  novalidate
+  *transloco="let t; read: 'inventory.threshold'"
+  (submit)="onSubmit($event)"
+>
+  <header class="vd-drawer__head">
+    <h2 class="vd-drawer__title" vdDialogTitle>{{ t('title') }}</h2>
+    <button vdIconButton type="button" [label]="t('close')" (click)="ref.close()">
+      <svg lucideX></svg>
+    </button>
+  </header>
+
+  <fieldset class="vd-drawer__body body" [disabled]="saving()">
+    <legend class="vd-sr">{{ t('title') }}</legend>
+
+    @let x = item();
+    <div class="item">
+      <b>
+        {{ x.name }}
+        @if (x.variantName) {
+          · {{ x.variantName }}
+        }
+      </b>
+      <span
+        >{{ t('onHandAt', { branch: data.branchName }) }}
+        <bdi dir="ltr" class="mono">{{ qty(x.onHand) }} {{ x.unitSymbol }}</bdi></span
+      >
+    </div>
+
+    @if (status() === 'changed' || status() === 'failed') {
+      <div
+        class="vd-banner"
+        [class.vd-banner--danger]="status() === 'failed'"
+        [class.vd-banner--warning]="status() === 'changed'"
+        role="alert"
+      >
+        <svg lucideCircleExclamationPoint aria-hidden="true"></svg>
+        <span class="vd-banner__body">{{ t('errors.' + status()) }}</span>
+      </div>
+    }
+
+    <div class="vd-field">
+      <label class="vd-field__label" for="th-level">{{ t('level') }}</label>
+      <div class="vd-inputgroup">
+        <input
+          id="th-level"
+          class="vd-input mono"
+          type="number"
+          dir="ltr"
+          [attr.inputmode]="x.allowFractions ? 'decimal' : 'numeric'"
+          [formField]="levelForm.level"
+          [attr.aria-invalid]="levelError() ? true : null"
+          [attr.aria-describedby]="levelError() ? 'th-level-error' : 'th-level-hint'"
+        />
+        <span class="vd-inputgroup__affix">{{ x.unitSymbol }}</span>
+      </div>
+      @if (levelError(); as e) {
+        <p id="th-level-error" class="vd-field__error">
+          <svg lucideCircleExclamationPoint aria-hidden="true"></svg>{{ t('errors.' + e) }}
+        </p>
+      } @else {
+        <p id="th-level-hint" class="vd-field__hint">{{ t('hint') }}</p>
+      }
+    </div>
+  </fieldset>
+
+  <footer class="vd-drawer__foot">
+    <button vdButton type="button" [disabled]="saving()" (click)="ref.close()">
+      {{ t('cancel') }}
+    </button>
+    <button vdButton="primary" type="submit" [loading]="saving()">
+      <svg lucideCheck aria-hidden="true"></svg>{{ t('save') }}
+    </button>
+  </footer>
+</form>

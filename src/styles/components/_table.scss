@@ -23,6 +23,8 @@
 
 // Wide tables scroll sideways inside the card on small screens.
 .vd-tablescroll {
+  // Keeps the hidden header labels (.vd-sr) inside, so they don't widen the page on phones.
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
 }

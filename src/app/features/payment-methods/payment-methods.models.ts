@@ -6,11 +6,13 @@ export interface PaymentMethod {
   code: string;
   /** Counts toward the cash drawer and gives change. */
   isCash: boolean;
-  /** Cashiers must type the transaction reference. */
+  /** Cashiers must type the transaction reference. Otherwise they may leave it empty. */
   requiresReference: boolean;
   /** Lower numbers show first at checkout. */
   sortOrder: number;
   active: boolean;
+  /** The version on screen, sent back when changing it. */
+  rowVersion: string;
 }
 
 /** What the drawer sends. */
@@ -19,8 +21,17 @@ export interface PaymentMethodForm {
   code: string;
   isCash: boolean;
   requiresReference: boolean;
-  sortOrder: number;
 }
+
+/** One-click methods for a new shop. Their names are under paymentMethods.list.suggested. */
+export const SUGGESTED_METHODS = [
+  { code: 'CASH', isCash: true },
+  { code: 'CARD', isCash: false },
+  { code: 'INSTAPAY', isCash: false },
+  { code: 'WALLET', isCash: false },
+] as const;
+
+export type SuggestedMethod = (typeof SUGGESTED_METHODS)[number];
 
 export const PAYMENT_LIMITS = { name: 80, code: 50 } as const;
 
@@ -30,9 +41,11 @@ export const PAYMENT_CODE_PATTERN = /^[A-Za-z0-9_-]+$/;
 /**
  * - 'saved'
  * - 'codeTaken': another method already uses this code
+ * - 'cashLocked': it was used, so it can't switch between cash and not cash
+ * - 'changed': someone else changed it in the meantime
  * - 'failed': anything else
  */
-export type PaymentSaveResult = 'saved' | 'codeTaken' | 'failed';
+export type PaymentSaveResult = 'saved' | 'codeTaken' | 'cashLocked' | 'changed' | 'failed';
 
 /** Which picture a method gets: banknote, wallet or card. */
 export function paymentIcon(

@@ -11,12 +11,13 @@
           [title]="t('errorTitle')"
           [text]="t('errorText')"
           [retryLabel]="t('tryAgain')"
-          (retry)="load()"
+          (retry)="data.reload()"
         />
       </div>
     }
     @default {
-      @if (shift(); as s) {
+      @if (data.value(); as d) {
+        @let s = d.shift;
         <div class="head">
           <div class="head__t">
             <h1>
@@ -41,10 +42,25 @@
             <button vdButton type="button" (click)="print()">
               <svg lucidePrinter aria-hidden="true"></svg>{{ t('print') }}
             </button>
+          } @else if (!counting()) {
+            <button vdButton="danger" type="button" (click)="counting.set(true)">
+              <svg lucideLock aria-hidden="true"></svg>{{ t('close') }}
+            </button>
           }
         </div>
 
-        @if (!s.closedAt) {
+        @if (counting()) {
+          <app-close-shift-form
+            class="count"
+            [shift]="s"
+            (closed)="onClosed()"
+            (changed)="data.reload()"
+          >
+            <button vdButton size="lg" type="button" (click)="counting.set(false)">
+              {{ t('cancel') }}
+            </button>
+          </app-close-shift-form>
+        } @else if (!s.closedAt) {
           <div class="vd-banner vd-banner--info" role="status">
             <svg lucideInfo aria-hidden="true"></svg>
             <span class="vd-banner__body">{{ t('openText') }}</span>
@@ -52,8 +68,16 @@
         }
 
         <div class="kpis">
-          <app-kpi-card [label]="t('sales')" [value]="s.salesCount" [hint]="t('salesHint')" />
-          <app-kpi-card [label]="t('net')" [value]="cash(s.netSales)" [hint]="t('egp')" />
+          <app-kpi-card
+            [label]="t('sales')"
+            [value]="cash(d.totals.sales)"
+            [hint]="t('salesHint')"
+          />
+          <app-kpi-card
+            [label]="t('other')"
+            [value]="cash(d.totals.nonCash)"
+            [hint]="t('otherHint')"
+          />
           <app-kpi-card
             [label]="t(s.closedAt ? 'duration' : 'openFor')"
             [value]="duration()"
@@ -74,18 +98,18 @@
                 <div>
                   <dt>{{ t('cashReceipts') }}</dt>
                   <dd>
-                    <bdi dir="ltr">+{{ cash(s.cashReceipts) }}</bdi>
+                    <bdi dir="ltr">+{{ cash(d.totals.cashReceipts) }}</bdi>
                   </dd>
                 </div>
                 <div>
                   <dt>{{ t('cashRefunds') }}</dt>
                   <dd>
-                    <bdi dir="ltr">−{{ cash(s.cashRefunds) }}</bdi>
+                    <bdi dir="ltr">−{{ cash(d.totals.cashRefunds) }}</bdi>
                   </dd>
                 </div>
                 <div class="total">
                   <dt>{{ t('expected') }}</dt>
-                  <dd>{{ cash(expected()) }}</dd>
+                  <dd>{{ cash(d.totals.expectedCash) }}</dd>
                 </div>
                 @if (s.countedCash !== null) {
                   <div class="total">
@@ -95,32 +119,7 @@
                 }
               </dl>
               @if (kind(); as k) {
-                <app-cash-diff
-                  class="diff"
-                  [kind]="k"
-                  [diff]="diff()!"
-                  [label]="t('kind.' + k)"
-                  [text]="s.note ? t('note', { note: s.note }) : t('noNote')"
-                />
-              }
-            </section>
-
-            <!-- Card, wallet… -->
-            <section class="card" aria-labelledby="sd-other">
-              <h2 class="card__h" id="sd-other">{{ t('other') }}</h2>
-              @if (s.nonCash.length) {
-                <dl class="lines">
-                  @for (n of s.nonCash; track n.name) {
-                    <div>
-                      <dt>
-                        <bdi>{{ n.name }}</bdi>
-                      </dt>
-                      <dd>{{ cash(n.amount) }}</dd>
-                    </div>
-                  }
-                </dl>
-              } @else {
-                <p class="none">{{ t('noOther') }}</p>
+                <app-cash-diff class="diff" [kind]="k" [diff]="diff()!" [label]="t('kind.' + k)" />
               }
             </section>
           </div>
@@ -128,11 +127,7 @@
           @if (s.closedAt) {
             <aside class="paper">
               <p class="paper__cap">{{ t('printed') }}</p>
-              <app-shift-receipt
-                [summary]="s"
-                [closedAt]="s.closedAt"
-                [counted]="s.countedCash ?? 0"
-              />
+              <app-shift-receipt [shift]="s" [totals]="d.totals" />
             </aside>
           }
         </div>

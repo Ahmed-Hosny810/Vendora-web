@@ -3,6 +3,7 @@
   "progress": "Nice progress, {{name}}",
   "welcomeText": "Your subscription is active. Here’s what’s left before your first sale.",
   "progressText": "A few steps left before your first sale.",
+  "checking": "Checking your setup…",
   "openPos": "Open POS",
   "setup": {
     "title": "Get your shop ready to sell",
@@ -78,7 +79,6 @@
     "lastShift": "Your last shift",
     "noShifts": "No shifts yet.",
     "when": "Shift",
-    "sales": "Sales",
     "drawer": "Cash drawer",
     "stillOpen": "Still open",
     "diff": {

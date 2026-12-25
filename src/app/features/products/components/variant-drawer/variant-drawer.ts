@@ -81,7 +81,7 @@ export class VariantDrawer {
     maxLength(f.barcode, PRODUCT_LIMITS.barcode);
   });
 
-  protected readonly status = signal<'idle' | 'saving' | 'failed'>('idle');
+  protected readonly status = signal<'idle' | 'saving' | 'hasStock' | 'failed'>('idle');
   /** The code another variant already uses. */
   protected readonly duplicate = signal<'skuTaken' | 'barcodeTaken' | null>(null);
   protected readonly saving = computed(() => this.status() === 'saving');
@@ -107,8 +107,12 @@ export class VariantDrawer {
         this.ref.close(this.model());
         return;
       }
-      this.status.set(result === 'failed' ? 'failed' : 'idle');
-      this.duplicate.set(result === 'failed' ? null : result);
+      if (result === 'failed' || result === 'hasStock') {
+        this.status.set(result);
+        return;
+      }
+      this.status.set('idle');
+      this.duplicate.set(result);
     });
   }
 }

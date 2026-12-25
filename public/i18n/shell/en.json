@@ -18,6 +18,8 @@
     "paymentMethod": "Payment method",
     "notifications": "Notifications",
     "stockHistory": "Stock history",
+    "newTransfer": "New transfer",
+    "transfer": "Transfer",
     "payment": "Payment"
   },
   "mainNav": "Main navigation",
@@ -34,6 +36,7 @@
     "units": "Units",
     "taxRates": "Tax rates",
     "inventory": "Inventory",
+    "transfers": "Transfers",
     "branches": "Branches and terminals",
     "employees": "Employees",
     "reports": "Reports",

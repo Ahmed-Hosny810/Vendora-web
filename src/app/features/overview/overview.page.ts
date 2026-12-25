@@ -4,18 +4,12 @@ import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import { LucideMonitor } from '@lucide/angular';
 
 import { LanguageService } from '../../core/i18n';
-import { AppSession, SetupTask } from '../../core/session';
+import { AppSession, SETUP_TASKS, SetupTask } from '../../core/session';
 import { KpiCard } from '../../shared/components/app';
 import { AppShell } from '../../layouts/app-layout/app-shell';
 import { VdButton } from '../../shared/components/ui';
 import { formatDateTime } from '../../shared/utils/format';
-import {
-  diffKind,
-  formatCash,
-  formatSigned,
-  shiftDiff,
-  ShiftListItem,
-} from '../shifts/shifts.models';
+import { diffKind, formatCash, formatSigned, Shift, shiftDiff } from '../shifts/shifts.models';
 import { SetupChecklist } from './components/setup-checklist/setup-checklist';
 
 /**
@@ -50,7 +44,7 @@ export class OverviewPage {
   /** Cashier: the terminal they'll open a shift on. */
   protected readonly terminalName = signal<string | null>(null);
   /** Cashier: their most recent shift, or null before their first one. */
-  protected readonly lastShift = signal<ShiftListItem | null>(null);
+  protected readonly lastShift = signal<Shift | null>(null);
 
   /** The last shift's cash difference: kind and "+20.00" / "−40.00". */
   protected readonly lastDiff = computed(() => {
@@ -59,7 +53,12 @@ export class OverviewPage {
     return diff === null ? null : { kind: diffKind(diff), signed: formatSigned(diff) };
   });
 
+  protected readonly setupTasks = SETUP_TASKS;
   protected readonly firstName = computed(() => this.session.user()?.name.split(/\s+/)[0] ?? '');
+  /** Nothing is known yet: not the same as nothing done. Saved tasks show without waiting. */
+  protected readonly setupLoading = computed(
+    () => !this.session.setupChecked() && this.session.setupDone().size === 0,
+  );
   protected readonly anyDone = computed(() => this.session.setupDone().size > 0);
   protected readonly setupComplete = computed(
     () => this.session.setupDone().size >= this.session.setupTotal,
@@ -74,7 +73,7 @@ export class OverviewPage {
   constructor() {
     inject(AppShell).setTitle('overview');
     // TODO(you): load the overview numbers (sales today, open shifts, low stock),
-    //  the plan name, and the finished setup tasks (this.session.setupDone.set(...)).
+    //  and the plan name.
     //  Cashiers: their terminal (this.terminalName) and last shift (this.lastShift).
   }
 }
